@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Taslaklarını, kaynaklarını ve yapay zekâ kullanımını belgeleyen çevrimdışı öğrenci günlüğü.">
+  <meta name="theme-color" content="#173832">
+  <title>Yazım Süreci Günlüğü</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <h1>Yazım Süreci<br>Günlüğü<span>.</span></h1>
+      <p>Taslaklarını, kaynaklarını ve geri bildirimlerini kaydet. Dersinde izin verilen yapay zekâ kullanımını açıkça belgeleyip hocanla dürüst bir süreç raporu paylaş.</p>
+      <p class="muted">Bu günlük, yapay zekâ tespitinden kaçmak için kullanılmaz.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel projects" aria-labelledby="proje-baslik">
+      <div class="heading">
+        <h2 id="proje-baslik">Projeler</h2>
+        <button id="ornek" type="button">Örnek günlük doldur</button>
+      </div>
+      <form id="proje-form" class="project-form">
+        <label>Başlık<input name="baslik" required maxlength="300"></label>
+        <label>Ders<input name="ders" required maxlength="300"></label>
+        <label>Teslim tarihi<input name="teslim" type="date" required></label>
+        <button id="proje-kaydet" type="submit" class="primary">Proje ekle</button>
+        <button id="proje-vazgec" type="button" hidden>Vazgeç</button>
+      </form>
+      <div class="actions" id="proje-secim" hidden>
+        <label for="proje-liste">Etkin proje</label>
+        <select id="proje-liste"></select>
+        <button id="proje-duzenle" type="button">Proje bilgilerini düzenle</button>
+      </div>
+      <details class="privacy">
+        <summary>Gizlilik ve JSON yedekleri</summary>
+        <p>Günlük verileri tarayıcıda kalır. Aşağıdaki kutuyu işaretlersen bu tarayıcıda saklanır. Kutuyu temizlersen kalıcı kopya silinir. Onay vermeden de JSON yedeği alabilir veya geri yükleyebilirsin. Claude’a veri paylaşımı, kopyaladığın istemi oraya yapıştırmanla gerçekleşir.</p>
+        <label class="check"><input id="izin" type="checkbox"> Günlüklerimi bu tarayıcıda saklamaya izin veriyorum</label>
+        <div class="actions">
+          <button id="json-yaz" type="button">JSON yedek indir</button>
+          <button id="json-ac" type="button">JSON içe aktar</button>
+          <input id="json-oku" type="file" accept=".json,application/json" hidden>
+          <button id="sil" type="button" class="danger">Verilerimi sil</button>
+        </div>
+      </details>
+    </section>
+    <p id="durum" role="status"></p>
+
+    <div id="calisma" class="workspace" hidden>
+      <section class="panel" aria-labelledby="kayit-baslik">
+        <h2 id="kayit-baslik">Kayıt ekle</h2>
+        <form id="kayit-form">
+          <label for="kayit-tur">Kayıt türü</label>
+          <select id="kayit-tur" name="tur"></select>
+          <div id="kayit-alanlar"></div>
+          <div class="actions">
+            <button type="submit" class="primary">Kaydı kaydet</button>
+            <button id="kayit-vazgec" type="button" hidden>Düzenlemeyi bırak</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="gunluk-baslik">
+        <h2 id="gunluk-baslik">Günlük</h2>
+        <div id="kayitlar"></div>
+      </section>
+
+      <section class="panel full" aria-labelledby="fark-baslik">
+        <h2 id="fark-baslik">Taslak karşılaştırma</h2>
+        <p id="fark-yok">Ardışık taslakları karşılaştırmak için en az iki taslak ekle.</p>
+        <div id="fark-secim" hidden>
+          <label for="fark-cift">Ardışık taslaklar</label>
+          <select id="fark-cift"></select>
+          <p id="fark-ozet"></p>
+          <div id="fark-metin" class="diff"></div>
+        </div>
+      </section>
+
+      <section class="panel full" id="surec" aria-labelledby="rapor-baslik">
+        <div class="heading">
+          <h2 id="rapor-baslik">Süreç raporu</h2>
+          <div class="actions report-actions">
+            <button id="md-yaz" type="button">Markdown indir</button>
+            <button id="yazdir" type="button">Yazdır</button>
+          </div>
+        </div>
+        <div id="rapor"></div>
+      </section>
+
+      <section class="panel full" aria-labelledby="claude-baslik">
+        <h2 id="claude-baslik">Claude ile süreç anlatısı</h2>
+        <p>İstem kronolojiyi, fark istatistiklerini ve seçtiğin taslakların başından kısa alıntılar içerir. Her alıntı taslağın en fazla yüzde 80’i ve en çok 500 karakterdir. Ücretsiz Claude hesabında istemi yapıştır ve dönen JSON yanıtını buraya getir.</p>
+        <fieldset>
+          <legend>İsteme eklenecek taslak alıntıları</legend>
+          <div id="alinti-secim"></div>
+        </fieldset>
+        <div class="actions"><button id="claude-ac" type="button" class="primary">Claude’da aç</button></div>
+        <div id="istem-kutu" hidden>
+          <label for="istem">Hazır istem</label>
+          <textarea id="istem" rows="5" readonly></textarea>
+          <div class="actions"><button id="istem-sec" type="button">İstemin tamamını seç</button> <a href="https://claude.ai/new" target="_blank" rel="noopener">Claude sekmesini aç</a></div>
+        </div>
+        <p id="claude-durum" role="status"></p>
+        <form id="yanit-form">
+          <label for="yanit">Claude’un yanıtını yapıştır</label>
+          <textarea id="yanit" rows="5" placeholder="JSON yanıtını buraya yapıştır"></textarea>
+          <button type="submit">Yanıtı doğrula ve göster</button>
+        </form>
+        <p id="yanit-durum" role="status"></p>
+        <div id="anlati"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Sayfa bir kez açıldıktan sonra çevrimdışı da çalışır.</p>
+      <a href="https://oguzhankaygin.github.io/ders-yz-rehberi/">Dersin YZ kuralları ve beyan rehberi</a>
+      <a href="https://oguzhankaygin.github.io/ogrenci-proje-baslangic/#araclar">Diğer ücretsiz öğrenci araçları</a>
+    </div>
+  </footer>
+</body>
+</html>
