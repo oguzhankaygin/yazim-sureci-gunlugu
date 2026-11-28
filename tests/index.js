@@ -3,3 +3,4 @@ import './gunluk.test.js';
 import './claude.test.js';
 import './sw.test.js';
 import './rapor-tablo.test.js';
+import './manifest.test.js';

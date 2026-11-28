@@ -4,6 +4,8 @@
 
 [Tarayıcıda kullan](https://oguzhankaygin.github.io/yazim-sureci-gunlugu/)
 
+Telefonda tarayıcı menüsündeki **Ana ekrana ekle** (iPhone’da Paylaş → Ana Ekrana Ekle) seçeneğiyle uygulama gibi açabilirsin; bir kez açıldıktan sonra internetsiz de çalışır.
+
 ## Kullanım yolları
 
 1. **Çevrimdışı günlük ve rapor.** Proje aç, taslak ve diğer günlük kayıtlarını ekle. Ardışık taslakları karşılaştır, sözcük sayısı gelişimini incele ve raporu Markdown olarak indir veya yazdır. Sayfa bir kez açılıp önbelleğe alındıktan sonra internet olmadan çalışır.

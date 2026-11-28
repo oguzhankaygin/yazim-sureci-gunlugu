@@ -1,9 +1,10 @@
 const ON_EK = 'yazim-sureci-gunlugu-';
-const ONBELLEK = ON_EK + 'v1';
+const ONBELLEK = ON_EK + 'v2';
 const DOSYALAR = [
   './', './index.html', './style.css', './app.js', './sw.js', './.nojekyll',
   './lib/metin.js', './lib/fark.js', './lib/gunluk.js', './lib/rapor.js',
-  './lib/claude.js', './lib/ornek.js'
+  './lib/claude.js', './lib/ornek.js',
+  './manifest.webmanifest', './ikon.svg', './ikon-192.png', './ikon-512.png'
 ];
 
 self.addEventListener('install', olay => {
