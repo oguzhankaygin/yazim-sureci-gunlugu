@@ -1,5 +1,5 @@
 const ON_EK = 'yazim-sureci-gunlugu-';
-const ONBELLEK = ON_EK + 'v2';
+const ONBELLEK = ON_EK + 'v3';
 const DOSYALAR = [
   './', './index.html', './style.css', './app.js', './sw.js', './.nojekyll',
   './lib/metin.js', './lib/fark.js', './lib/gunluk.js', './lib/rapor.js',

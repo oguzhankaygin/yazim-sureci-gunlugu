@@ -47,6 +47,14 @@ test('çevre metni ve kod bloğu ayrıştırılır, sahte kanıt veya geçersiz 
   assert.equal(sonuc.anlati, yanit([]).anlati);
 });
 
+test('eşi olmayan parantez sonraki geçerli yanıtı engellemez', () => {
+  const proje = ornekProje();
+  const metin = JSON.stringify(yanit([]));
+  for (const onsoz of ['Örnek {taslak gibi.\n', 'Not: {"a" ve devamı\n', '{'.repeat(5)]) {
+    assert.equal(yanitOku(onsoz + metin, proje).anlati, yanit([]).anlati, onsoz);
+  }
+});
+
 test('bozuk JSON, yanlış şema ve uzun alanlar reddedilir', () => {
   const proje = ornekProje();
   assert.throws(() => yanitOku('x'.repeat(100_001), proje), /100.000/);

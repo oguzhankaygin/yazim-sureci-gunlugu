@@ -61,26 +61,26 @@ export function istemOlustur(proje, rapor, secilenler) {
 }
 
 function* jsonAdaylari(metin) {
-  let bas = -1;
-  let derinlik = 0;
-  let dizgi = false;
-  let kacis = false;
-  for (let i = 0; i < metin.length; i++) {
-    const harf = metin[i];
-    if (bas < 0) {
-      if (harf === '{') {
-        bas = i;
-        derinlik = 1;
+  // Her "{" konumundan dengeli bir aday dene (en fazla 200): eşi olmayan bir parantez
+  // sonraki geçerli JSON'u yutmasın. Dizgilerdeki süslü parantezler veri sayılır.
+  let denenen = 0;
+  for (let bas = metin.indexOf('{'); bas >= 0 && denenen < 200; bas = metin.indexOf('{', bas + 1)) {
+    denenen++;
+    let derinlik = 0;
+    let dizgi = false;
+    let kacis = false;
+    for (let i = bas; i < metin.length; i++) {
+      const harf = metin[i];
+      if (dizgi) {
+        if (kacis) kacis = false;
+        else if (harf === '\\') kacis = true;
+        else if (harf === '"') dizgi = false;
+      } else if (harf === '"') dizgi = true;
+      else if (harf === '{') derinlik++;
+      else if (harf === '}' && --derinlik === 0) {
+        yield metin.slice(bas, i + 1);
+        break;
       }
-    } else if (dizgi) {
-      if (kacis) kacis = false;
-      else if (harf === '\\') kacis = true;
-      else if (harf === '"') dizgi = false;
-    } else if (harf === '"') dizgi = true;
-    else if (harf === '{') derinlik++;
-    else if (harf === '}' && --derinlik === 0) {
-      yield metin.slice(bas, i + 1);
-      bas = -1;
     }
   }
 }
