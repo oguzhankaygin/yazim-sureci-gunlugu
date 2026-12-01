@@ -51,6 +51,7 @@ p { margin: .55rem 0 .9rem; }
 .project-form { display: grid; grid-template-columns: 2fr 1.2fr minmax(10rem, 1fr) auto; align-items: end; gap: .7rem; }
 .projects .actions, #kayit-form .actions, #claude-ac { margin-top: .75rem; }
 input, select, textarea, button { font: inherit; padding: .48rem .65rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--panel); color: var(--ink); }
+input, select, textarea { font-size: max(1rem, 16px); }
 input, textarea { width: 100%; display: block; }
 textarea { resize: vertical; }
 select { max-width: 100%; min-width: 0; }
