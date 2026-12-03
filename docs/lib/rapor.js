@@ -1,5 +1,6 @@
 import { TUR } from './gunluk.js';
 import { fark } from './fark.js';
+import { farkYaz, rubrikGelisim } from './rubrik.js';
 import { korunanOran, sozcukSayisi } from './metin.js';
 
 export const oranYaz = oran => oran === null ? 'Hesaplanamadı' :
@@ -34,7 +35,9 @@ export function raporOlustur(proje) {
     ).map(taslak => taslak.alanlar.metin))
   }));
   return {
-    kronoloji, taslaklar, yz, kaynaklar: kronoloji.filter(kayit => kayit.tur === 'kaynak'),
+    kronoloji, taslaklar, yz, kocGeribildirimleri: kronoloji.filter(k =>
+      k.tur === 'geribildirim' && k.alanlar.kisi === KOC_KISI),
+    kaynaklar: kronoloji.filter(kayit => kayit.tur === 'kaynak'),
     ilk: kronoloji[0]?.zaman, son: kronoloji.at(-1)?.zaman
   };
 }
@@ -57,6 +60,8 @@ export const aralikYaz = ({ ilk, son }) => {
   return `${tarihYaz(ilk)} – ${tarihYaz(son)} (${sure.join(' ') || '0 saniye'})`;
 };
 
+export const KOC_KISI = 'Claude (Sokratik koç)';
+
 export const IZ_ACIKLAMASI = 'Korunan oran, paylaştığınız YZ çıktısındaki ardışık sekiz sözcüklük dizilerin sonraki taslaklarda birebir geçen payıdır. Bu ölçüm kendi beyanınızı destekler. Bir tespit sonucu veya taslağın YZ tarafından yazılan yüzdesi değildir.';
 
 export function markdownRapor(proje, rapor) {
@@ -64,6 +69,13 @@ export function markdownRapor(proje, rapor) {
     .replace(/[\\`*_{}\[\]()#+.!~&<>\-]/g, '\\$&');
   const hucre = metin => guvenli(metin).replace(/\|/g, '\\|');
   const liste = (liste, yaz) => liste.length ? liste.map(yaz).join('\n') : 'Henüz kayıt yok.';
+  const gelisim = rubrikGelisim(rapor.taslaklar, proje.rubrik);
+  const rubrik = gelisim ? [
+    '## Rubrik gelişimi',
+    [`| Ölçüt | Taslak ${gelisim.ilk.no} | ${gelisim.son ? 'Taslak ' + gelisim.son.no : 'Son'} | Fark |`,
+      '| --- | ---: | ---: | ---: |',
+      ...gelisim.satirlar.map(([ad, ilk, son, fark]) => `| ${ad} | ${ilk} | ${son ?? '—'} | ${farkYaz(fark)} |`)].join('\n')
+  ] : [];
   return [
     '# ' + guvenli(proje.baslik),
     `Ders: ${guvenli(proje.ders)}  \nTeslim: ${proje.teslim}  \nTaslak sayısı: ${rapor.taslaklar.length}  \nYazım aralığı: ${aralikYaz(rapor)}`,
@@ -71,6 +83,14 @@ export function markdownRapor(proje, rapor) {
     liste(rapor.kronoloji, k => `- ${tarihYaz(k.zaman)} · ${TUR[k.tur].ad} · ${guvenli(k.ozet)}${k.duzenlendi ? ` (düzenlendi: ${tarihYaz(k.duzenlendi)})` : ''}`),
     '## Sözcük sayısı gelişimi',
     liste(rapor.taslaklar, t => `- Taslak ${t.no} (${tarihYaz(t.zaman)}): ${t.sozcuk} sözcük`),
+    ...rubrik,
+    ...(rapor.kocGeribildirimleri?.length ? [
+      '## Sokratik koç geri bildirimleri',
+      ...rapor.kocGeribildirimleri.map(k => [
+        '### ' + tarihYaz(k.zaman),
+        ...k.alanlar.metin.split('\n').filter(satir => satir.trim()).map(satir => '- ' + guvenli(satir))
+      ].join('\n'))
+    ] : []),
     '## YZ etkileşimleri',
     IZ_ACIKLAMASI,
     rapor.yz.length ? ['| Tarih | Araç | Amaç | Alınan | Kullanım | Korunan oran |',

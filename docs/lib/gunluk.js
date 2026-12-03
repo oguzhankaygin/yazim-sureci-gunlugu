@@ -1,4 +1,5 @@
 import { tarihGecerli } from './metin.js';
+import { OLCUTLER, puanGecerli } from './rubrik.js';
 
 export const TUR = {
   taslak: { ad: 'Taslak', alanlar: [['metin', 'Taslağın tam metni']] },
@@ -50,7 +51,12 @@ export function yedekOku(metin) {
       if (kayit.duzenlendi) sonuc.duzenlendi = kayit.duzenlendi;
       return sonuc;
     });
-    return { ...bilgiler, kayitlar };
+    const taslakZamanlari = new Set(kayitlar.filter(k => k.tur === 'taslak').map(k => k.zaman));
+    const rubrik = Object.fromEntries(Object.entries(proje.rubrik ?? {}).filter(([zaman, puanlar]) =>
+      taslakZamanlari.has(zaman) && puanlar && damga(puanlar.zaman)
+      && OLCUTLER.every(ad => puanGecerli(puanlar[ad]))
+      && Object.keys(puanlar).length === OLCUTLER.length + 1));
+    return { ...bilgiler, kayitlar, rubrik };
   });
 }
 

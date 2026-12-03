@@ -13,10 +13,10 @@ Her aşama için verideki günlük metninden birebir kanıt kullan. Kanıtın ba
 <veri>
 `;
 const SON = '\n</veri>';
-const json = deger => JSON.stringify(deger).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
+export const veriJson = deger => JSON.stringify(deger).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
 
 export function istemOlustur(proje, rapor, secilenler) {
-  const projeOzeti = json({ baslik: proje.baslik.slice(0, 300), ders: proje.ders.slice(0, 300), teslim: proje.teslim });
+  const projeOzeti = veriJson({ baslik: proje.baslik.slice(0, 300), ders: proje.ders.slice(0, 300), teslim: proje.teslim });
   const govde = `{"proje":${projeOzeti},"kayitlar":[`;
   let kalan = ISTEM_SINIRI - ON.length - SON.length - govde.length - 2;
   let kirpildi = proje.baslik.length > 300 || proje.ders.length > 300;
@@ -48,7 +48,7 @@ export function istemOlustur(proje, rapor, secilenler) {
         .map(([ad]) => [ad, parcala(k.alanlar[ad], 300)]));
       if (k.tur === 'yz') veri.korunanOran = oranlar.get(k.sira);
     }
-    const parca = json(veri);
+    const parca = veriJson(veri);
     const boyut = parca.length + (kayitlar.length ? 1 : 0);
     if (boyut > kalan) {
       kirpildi = true;
@@ -60,7 +60,7 @@ export function istemOlustur(proje, rapor, secilenler) {
   return { istem: ON + govde + kayitlar.join(',') + ']}' + SON, kirpildi };
 }
 
-function* jsonAdaylari(metin) {
+export function* jsonAdaylari(metin, butce = Infinity) {
   // Her "{" konumundan dengeli bir aday dene (en fazla 200): eşi olmayan bir parantez
   // sonraki geçerli JSON'u yutmasın. Dizgilerdeki süslü parantezler veri sayılır.
   let denenen = 0;
@@ -70,6 +70,7 @@ function* jsonAdaylari(metin) {
     let dizgi = false;
     let kacis = false;
     for (let i = bas; i < metin.length; i++) {
+      if (--butce < 0) return;
       const harf = metin[i];
       if (dizgi) {
         if (kacis) kacis = false;

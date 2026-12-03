@@ -9,7 +9,7 @@ test('düzenleme özgün damgayı korur, yeni düzenleme damgası yedeğe girer'
   const son = kayitYaz('taslak', { metin: 'Son' }, ilk, '2026-05-02T00:00:00.000Z');
   assert.equal(son.zaman, ilk.zaman);
   assert.equal(son.duzenlendi, '2026-05-02T00:00:00.000Z');
-  const projeler = [{ ...projeBilgisi('Ödev', 'Ders', '2026-05-03'), kayitlar: [son] }, ornekProje()];
+  const projeler = [{ ...projeBilgisi('Ödev', 'Ders', '2026-05-03'), kayitlar: [son], rubrik: {} }, ornekProje()];
   assert.deepEqual(yedekOku(yedekYaz(projeler)), projeler);
 });
 

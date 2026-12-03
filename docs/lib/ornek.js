@@ -15,9 +15,14 @@ export function ornekProje() {
     ['taslak', { metin: 'Bu çalışma mahalledeki iki otobüs durağının gölge durumunu karşılaştırıyor.\n\nÖğlen bir durağın bekleme alanı ağaç gölgesindeydi. İkinci durağın bekleme alanı güneş alıyordu. Bu iki gözlemden mahallenin tamamına ilişkin sonuç çıkarılamaz.' }]
   ];
   const baslangic = Date.UTC(2026, 4, 12, 9);
+  const kayitli = kayitlar.map(([tur, alanlar], i) =>
+    kayitYaz(tur, alanlar, null, new Date(baslangic + i * 3_600_000 * 6).toISOString()));
   return {
     baslik: 'Duraklarda gölge (kurgusal örnek)', ders: 'Kent ve Çevre', teslim: '2026-05-28',
-    kayitlar: kayitlar.map(([tur, alanlar], i) =>
-      kayitYaz(tur, alanlar, null, new Date(baslangic + i * 3_600_000 * 6).toISOString()))
+    kayitlar: kayitli,
+    rubrik: {
+      [kayitli[1].zaman]: { tez: 2, yapi: 2, kanit: 1, akil: 1, dil: 3, zaman: kayitli[1].zaman },
+      [kayitli[7].zaman]: { tez: 3, yapi: 3, kanit: 2, akil: 3, dil: 3, zaman: kayitli[7].zaman }
+    }
   };
 }

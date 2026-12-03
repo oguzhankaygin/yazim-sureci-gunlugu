@@ -1,7 +1,10 @@
 import { TUR, kayitYaz, projeBilgisi, yedekOku, yedekYaz } from './lib/gunluk.js';
-import { aralikYaz, farkOzeti, IZ_ACIKLAMASI, karsilastir, markdownRapor, oranYaz, raporOlustur, tarihYaz } from './lib/rapor.js';
+import { aralikYaz, farkOzeti, IZ_ACIKLAMASI, KOC_KISI, karsilastir, markdownRapor, oranYaz, raporOlustur, tarihYaz } from './lib/rapor.js';
 import { istemOlustur, yanitOku } from './lib/claude.js';
 import { ornekProje } from './lib/ornek.js';
+import { farkYaz, OLCUTLER, puanGecerli, RUBRIK, rubrikGelisim } from './lib/rubrik.js';
+import { kocSorulari, taslakOlc } from './lib/koc.js';
+import { KOC_TALIMATI, kocIstemi, kocYanitiOku } from './lib/koc-claude.js';
 
 const $ = id => document.getElementById(id);
 function ekle(ebeveyn, etiket, metin) {
@@ -108,6 +111,7 @@ function projeSec(i) {
   turSecim.value = 'taslak';
   kayitFormunuSifirla();
   $('yanit-form').reset();
+  kocTaslagiGoster(undefined);
   claudeSonuclariniTemizle();
   goster();
 }
@@ -203,6 +207,18 @@ function raporGoster() {
     ekle(li, 'span', `Taslak ${t.no} · ${t.sozcuk} sözcük · `);
     zaman(li, t.zaman);
   });
+  const gelisim = rubrikGelisim(rapor.taslaklar, proje().rubrik);
+  if (gelisim) {
+    ekle(kapsayici, 'h3', 'Rubrik gelişimi');
+    rubrikTablosu(kapsayici, gelisim);
+  }
+  if (rapor.kocGeribildirimleri.length) {
+    ekle(kapsayici, 'h3', 'Sokratik koç geri bildirimleri');
+    for (const k of rapor.kocGeribildirimleri) {
+      zaman(ekle(kapsayici, 'p'), k.zaman);
+      ekle(kapsayici, 'p', k.alanlar.metin).className = 'koc-geribildirim-metni';
+    }
+  }
   ekle(kapsayici, 'h3', 'YZ katkı izi');
   ekle(kapsayici, 'p', IZ_ACIKLAMASI);
   if (rapor.yz.length) {
@@ -250,6 +266,7 @@ function goster() {
     farkGoster();
   }
   raporGoster();
+  kocGoster();
 
   const secenekler = $('alinti-secim');
   secenekler.replaceChildren();
@@ -301,7 +318,7 @@ projeForm.addEventListener('submit', olay => {
       goster();
       sakla('Proje bilgileri güncellendi.');
     } else {
-      projeler.push({ ...bilgiler, kayitlar: [] });
+      projeler.push({ ...bilgiler, kayitlar: [], rubrik: {} });
       projeSec(projeler.length - 1);
       sakla('Proje eklendi.');
     }
@@ -314,7 +331,12 @@ kayitForm.addEventListener('submit', olay => {
   olay.preventDefault();
   try {
     const kayitlar = proje().kayitlar;
-    const kayit = kayitYaz(turSecim.value, Object.fromEntries(new FormData(kayitForm)), kayitlar[kayitDuzelt]);
+    let simdi = new Date().toISOString();
+    if (kayitDuzelt === null && turSecim.value === 'taslak') {
+      const damgalar = new Set(kayitlar.filter(k => k.tur === 'taslak').map(k => k.zaman));
+      while (damgalar.has(simdi)) simdi = new Date(Date.parse(simdi) + 1).toISOString();
+    }
+    const kayit = kayitYaz(turSecim.value, Object.fromEntries(new FormData(kayitForm)), kayitlar[kayitDuzelt], simdi);
     const mesaj = kayitDuzelt === null ? 'Kayıt eklendi.' : 'Kayıt güncellendi. İlk zaman damgası korundu.';
     if (kayitDuzelt === null) kayitlar.push(kayit);
     else kayitlar[kayitDuzelt] = kayit;
@@ -428,6 +450,247 @@ $('yanit-form').addEventListener('submit', olay => {
   } catch (hata) {
     $('yanit-durum').textContent = hata.message;
   }
+});
+
+let kocTaslak;
+let kocRaporu;
+let kocOlcum;
+let kocKopyalama = 0;
+const kocPuanlari = () => proje().rubrik[kocTaslak.zaman];
+
+function kocTemizle() {
+  kocKopyalama++;
+  kocRaporu = undefined;
+  $('koc-yanit-form').reset();
+  $('koc-yanit-sonuc').replaceChildren();
+  for (const id of ['koc-istem-durum', 'koc-yanit-durum', 'rubrik-durum', 'koc-geribildirim-durum']) {
+    $(id).textContent = '';
+  }
+  $('koc-istem-kutu').hidden = $('koc-geribildirim').hidden = true;
+  $('koc-istem').value = '';
+}
+
+function kocTablosu(panel, basliklar, satirlar, etiket, vurgula = () => false) {
+  const tablo = ekle(panel, 'table');
+  tablo.className = 'koc-tablosu';
+  tablo.setAttribute('aria-label', etiket);
+  const baslik = ekle(ekle(tablo, 'thead'), 'tr');
+  for (const ad of basliklar) ekle(baslik, 'th', ad).scope = 'col';
+  const govde = ekle(tablo, 'tbody');
+  for (const [ad, ...degerler] of satirlar) {
+    const satir = ekle(govde, 'tr');
+    ekle(satir, 'th', ad).scope = 'row';
+    if (vurgula(degerler)) satir.className = 'koc-fark';
+    for (const deger of degerler) ekle(satir, 'td', deger ?? '—');
+  }
+}
+
+function kocDeneyiGoster() {
+  const panel = $('koc-deney');
+  panel.replaceChildren();
+  const gelisim = rubrikGelisim(rapor.taslaklar, proje().rubrik);
+  if (!gelisim?.son) {
+    ekle(panel, 'p', 'İlk taslağını puanla. Koçun sorularıyla metnini gözden geçir, yeni bir taslak olarak kaydet ve aynı ölçütlerle yeniden puanla.');
+    return;
+  }
+  rubrikTablosu(panel, gelisim);
+}
+
+function rubrikTablosu(panel, gelisim) {
+  kocTablosu(panel, ['Ölçüt', 'Taslak ' + gelisim.ilk.no, gelisim.son ? 'Taslak ' + gelisim.son.no : 'Son', 'Fark'],
+    gelisim.satirlar.map(([ad, ilk, son, fark]) => [ad, ilk, son, farkYaz(fark)]), 'Öz değerlendirme gelişimi');
+}
+
+function kocSorulariniGoster() {
+  const panel = $('koc-sorular');
+  panel.replaceChildren();
+  for (const { olcut, soru } of kocSorulari(kocOlcum, kocPuanlari())) {
+    const li = ekle(panel, 'li');
+    ekle(li, 'span', RUBRIK[olcut].ad).className = 'koc-rozet';
+    li.append(' ', soru);
+  }
+}
+
+function kocTaslagiGoster(taslak) {
+  kocTemizle();
+  kocTaslak = taslak;
+  const panel = $('rubrik-olcutler');
+  const olcumler = $('koc-olcum');
+  panel.replaceChildren();
+  olcumler.replaceChildren();
+  $('koc-sorular').replaceChildren();
+  $('koc-deney').replaceChildren();
+  if (!taslak) return;
+  const puanlar = kocPuanlari();
+  for (const [ad, { ad: etiket, duzeyler }] of Object.entries(RUBRIK)) {
+    const grup = ekle(panel, 'fieldset');
+    ekle(grup, 'legend', etiket);
+    duzeyler.forEach((tanim, i) => {
+      const label = ekle(grup, 'label');
+      label.className = 'check';
+      const radio = ekle(label, 'input');
+      radio.type = 'radio';
+      radio.name = ad;
+      radio.value = i + 1;
+      radio.checked = puanlar?.[ad] === i + 1;
+      radio.required = true;
+      ekle(label, 'span', (i + 1) + ' · ' + tanim);
+    });
+  }
+  kocOlcum = taslakOlc(taslak.alanlar.metin);
+  const { paragrafSayisi, ortalamaCumleUzunlugu, kaynakGostergesiOlmayan, uzunCumleler, tekrarlar, tezAdayiVar } = kocOlcum;
+  const ortalama = ortalamaCumleUzunlugu.toLocaleString('tr', { maximumFractionDigits: 1 });
+  const ul = ekle(olcumler, 'ul');
+  ekle(ul, 'li', `${paragrafSayisi} paragraf · Cümle başına ortalama ${ortalama} sözcük`);
+  ekle(ul, 'li', `Kaynak göstergesi görünmeyen paragraflar · ${kaynakGostergesiOlmayan.join(', ') || 'Yok'}`);
+  if (!tezAdayiVar) ekle(ul, 'li', 'İlk paragrafta ana fikri işaret eden alışılmış ifadeler bulunamadı.');
+  for (const { sozcuk, sayi } of tekrarlar) ekle(ul, 'li', `${sayi} cümle art arda “${sozcuk}” ile başlıyor.`);
+  if (uzunCumleler.length) {
+    const ayrinti = ekle(olcumler, 'details');
+    ekle(ayrinti, 'summary', `35 sözcüğü aşan ${uzunCumleler.length} cümle`);
+    liste(ayrinti, uzunCumleler, (li, bas) => { li.textContent = bas + '…'; });
+  }
+  kocSorulariniGoster();
+}
+
+function kocGoster() {
+  const secim = $('koc-taslak');
+  const { taslaklar } = rapor;
+  const taslak = taslaklar.find(t => t.sira === kocTaslak?.sira) ?? taslaklar.at(-1);
+  secim.replaceChildren();
+  for (const t of taslaklar) secenek(secim, t.sira, `Taslak ${t.no} · ${tarihYaz(t.zaman)}`);
+  secim.value = taslak?.sira ?? '';
+  $('koc-yok').hidden = Boolean(taslak);
+  $('koc-taslak-alani').hidden = $('koc-yanit-alani').hidden = !taslak;
+  if (taslak?.sira !== kocTaslak?.sira || taslak?.alanlar.metin !== kocTaslak?.alanlar.metin) kocTaslagiGoster(taslak);
+  else kocTaslak = taslak;
+  kocDeneyiGoster();
+}
+
+$('koc-taslak').addEventListener('change', olay => {
+  kocTaslagiGoster(rapor.taslaklar.find(t => t.sira === Number(olay.target.value)));
+  kocDeneyiGoster();
+});
+
+$('rubrik-form').addEventListener('submit', olay => {
+  olay.preventDefault();
+  const puanlar = Object.fromEntries([...new FormData(olay.currentTarget)].map(([ad, puan]) => [ad, Number(puan)]));
+  if (!OLCUTLER.every(ad => puanGecerli(puanlar[ad]))) return;
+  proje().rubrik[kocTaslak.zaman] = { ...puanlar, zaman: new Date().toISOString() };
+  kocKopyalama++;
+  $('koc-istem-kutu').hidden = true;
+  $('koc-istem').value = $('koc-istem-durum').textContent = '';
+  kocSorulariniGoster();
+  kocDeneyiGoster();
+  kocKalibrasyonGoster();
+  raporGoster();
+  sakla('Öz değerlendirme kaydedildi.');
+  $('rubrik-durum').textContent = $('durum').textContent;
+});
+
+async function kocMetniKopyala(metin, claude = false, kirpildi = false) {
+  const istek = ++kocKopyalama;
+  const alan = $('koc-istem');
+  const mesaj = $('koc-istem-durum');
+  const uyari = kirpildi ? ' Taslağın yalnızca istem sınırına sığan başlangıcı eklendi.' : '';
+  alan.value = metin;
+  $('koc-claude-baglanti').hidden = !claude;
+  $('koc-istem-kutu').hidden = false;
+  mesaj.textContent = '';
+  try {
+    const kopyalama = navigator.clipboard?.writeText(metin);
+    if (claude) window.open('https://claude.ai/new', '_blank', 'noopener');
+    if (!kopyalama) throw new Error('Pano kullanılamıyor.');
+    await kopyalama;
+    if (istek !== kocKopyalama) return;
+    mesaj.textContent = (claude ? 'İstem kopyalandı. Claude’da yapıştır.' : 'Talimat kopyalandı. Claude Projects talimatlarına yapıştırabilirsin.') + uyari;
+  } catch {
+    if (istek !== kocKopyalama) return;
+    mesaj.textContent = 'Panoya erişilemedi. Metni seçip elle kopyalayabilirsin.' + uyari;
+    alan.focus();
+    alan.select();
+  }
+}
+
+$('koc-talimat').addEventListener('click', () => kocMetniKopyala(KOC_TALIMATI));
+$('koc-ac').addEventListener('click', () => {
+  const { istem, kirpildi } = kocIstemi(kocTaslak.alanlar.metin, kocPuanlari());
+  kocMetniKopyala(istem, true, kirpildi);
+});
+$('koc-istem-sec').addEventListener('click', () => {
+  $('koc-istem').focus();
+  $('koc-istem').select();
+});
+
+function kocKalibrasyonGoster() {
+  const panel = $('koc-kalibrasyon');
+  if (!panel) return;
+  panel.replaceChildren();
+  const puanlar = kocPuanlari();
+  const satirlar = OLCUTLER.filter(ad => Object.hasOwn(kocRaporu.rubrik, ad)).map(ad => {
+    const benim = puanlar?.[ad];
+    const claude = kocRaporu.rubrik[ad];
+    const fark = benim === undefined ? null : Math.abs(benim - claude);
+    return [RUBRIK[ad].ad, benim, claude, fark];
+  });
+  if (!satirlar.length) return;
+  ekle(panel, 'h3', 'Puan kalibrasyonu');
+  kocTablosu(panel, ['Ölçüt', 'Benim puanım', 'Claude', 'Fark'], satirlar, 'Puan karşılaştırması', ([, , fark]) => fark >= 2);
+}
+
+function kocAtimMesaji({ atilan, yazdigiIcinAtilan }) {
+  return [atilan && `${atilan} geçersiz öğe atıldı.`,
+    yazdigiIcinAtilan && `${yazdigiIcinAtilan} öğe öğrenci yerine cümle yazdığı için gösterilmedi.`]
+    .filter(Boolean).join(' ');
+}
+
+$('koc-yanit-form').addEventListener('submit', olay => {
+  olay.preventDefault();
+  const panel = $('koc-yanit-sonuc');
+  panel.replaceChildren();
+  $('koc-geribildirim').hidden = true;
+  $('koc-geribildirim-durum').textContent = '';
+  try {
+    kocRaporu = kocYanitiOku($('koc-yanit').value, kocTaslak.alanlar.metin);
+    for (const [baslik, alan, ogeler] of [['Sorular', 'soru', kocRaporu.sorular], ['Gözlemler', 'gozlem', kocRaporu.gozlemler]]) {
+      if (!ogeler.length) continue;
+      ekle(panel, 'h3', baslik);
+      liste(panel, ogeler, (li, oge) => {
+        ekle(li, 'span', RUBRIK[oge.olcut].ad).className = 'koc-rozet';
+        li.append(' ', oge[alan]);
+        if (oge.alinti) ekle(li, 'blockquote', oge.alinti).className = 'koc-alinti';
+      });
+    }
+    ekle(panel, 'div').id = 'koc-kalibrasyon';
+    kocKalibrasyonGoster();
+    if (kocRaporu.sonraki_adim) {
+      ekle(panel, 'h3', 'Sonraki adım');
+      ekle(panel, 'p', kocRaporu.sonraki_adim);
+    }
+    $('koc-yanit-durum').textContent = 'Rapor doğrulandı. ' + kocAtimMesaji(kocRaporu);
+    $('koc-geribildirim').hidden = !kocRaporu.sorular.length && !kocRaporu.gozlemler.length;
+  } catch (hata) {
+    kocRaporu = undefined;
+    $('koc-yanit-durum').textContent = hata.message + (hata.atilan || hata.yazdigiIcinAtilan ? ' ' + kocAtimMesaji(hata) : '');
+  }
+});
+
+$('koc-geribildirim').addEventListener('click', () => {
+  const satirlar = [`Taslak ${kocTaslak.no} · ${tarihYaz(kocTaslak.zaman)}`];
+  for (const [tur, alan, ogeler] of [['Soru', 'soru', kocRaporu.sorular], ['Gözlem', 'gozlem', kocRaporu.gozlemler]]) {
+    for (const oge of ogeler) {
+      satirlar.push(`${tur} · ${RUBRIK[oge.olcut].ad} · ${oge[alan]}`);
+      if (oge.alinti) satirlar.push('Alıntı · ' + oge.alinti);
+    }
+  }
+  proje().kayitlar.push(kayitYaz('geribildirim', { kisi: KOC_KISI, metin: satirlar.join('\n') }));
+  $('koc-geribildirim').hidden = true;
+  claudeSonuclariniTemizle();
+  goster();
+  sakla('Koç geri bildirimi günlüğe eklendi.');
+  $('koc-geribildirim-durum').textContent = $('durum').textContent;
+  $('koc-geribildirim-durum').tabIndex = -1;
+  $('koc-geribildirim-durum').focus();
 });
 
 kayitFormunuSifirla();

@@ -112,3 +112,16 @@ footer a { display: inline-block; margin-inline-end: 1rem; }
   tr { break-inside: avoid; }
   svg { color: #000; }
 }
+
+#yazma-kocu :is(form, #koc-taslak-alani, #koc-istem-kutu) { margin-top: .85rem; }
+#yazma-kocu form button, #koc-istem-kutu .actions { margin-top: .65rem; }
+.rubrik-olcutler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
+.rubrik-olcutler fieldset { min-inline-size: 0; }
+.rubrik-olcutler .check { min-height: 24px; font-weight: 400; margin-block: .25rem; }
+.koc-rozet { display: inline-block; background: var(--added); color: var(--added-ink); border-radius: .35rem; padding-inline: .4rem; font-size: .875rem; }
+.koc-tablosu { table-layout: fixed; }
+.koc-tablosu :is(th, td) { padding-inline: .3rem; overflow-wrap: anywhere; }
+.koc-tablosu th:first-child { width: 40%; }
+.koc-alinti { margin: .3rem 0 .75rem; color: var(--muted); font-style: italic; white-space: pre-wrap; }
+.koc-fark { background: var(--removed); color: var(--removed-ink); }
+.koc-geribildirim-metni { white-space: pre-wrap; }

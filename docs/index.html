@@ -94,6 +94,51 @@
         <div id="rapor"></div>
       </section>
 
+      <section class="panel full" id="yazma-kocu" aria-labelledby="koc-baslik">
+        <h2 id="koc-baslik">Sokratik yazma koçu</h2>
+        <p>Koç taslağını gözlemler ve sorular sorar. Yanıtlarından yola çıkarak metnini kendi cümlelerinle geliştir.</p>
+        <button id="koc-talimat" type="button">Koç talimatını kopyala</button>
+        <p id="koc-yok">Koçla çalışmak için bu projeye bir taslak ekle.</p>
+        <div id="koc-taslak-alani" hidden>
+          <label for="koc-taslak">Üzerinde çalışacağın taslak</label>
+          <select id="koc-taslak"></select>
+          <h3>Öz değerlendirme</h3>
+          <form id="rubrik-form">
+            <div id="rubrik-olcutler" class="rubrik-olcutler"></div>
+            <button type="submit">Puanları kaydet</button>
+          </form>
+          <p id="rubrik-durum" role="status"></p>
+          <h3>Çevrimdışı gözlemler ve sorular</h3>
+          <div id="koc-olcum"></div>
+          <ul id="koc-sorular"></ul>
+          <h3>Claude ile koçluk</h3>
+          <p>Hazır istemi kendi Claude hesabına yapıştır. Sohbetin sonunda “JSON raporu” iste.</p>
+          <button id="koc-ac" type="button" class="primary">Bu taslakla Claude’da aç</button>
+        </div>
+        <div id="koc-istem-kutu" hidden>
+          <label for="koc-istem">Kopyalanabilir metin</label>
+          <textarea id="koc-istem" rows="5" readonly></textarea>
+          <div class="actions">
+            <button id="koc-istem-sec" type="button">Metnin tamamını seç</button>
+            <a id="koc-claude-baglanti" href="https://claude.ai/new" target="_blank" rel="noopener">Claude sekmesini aç</a>
+          </div>
+        </div>
+        <p id="koc-istem-durum" role="status"></p>
+        <div id="koc-yanit-alani" hidden>
+          <form id="koc-yanit-form">
+            <label for="koc-yanit">Claude’un yanıtını yapıştır</label>
+            <textarea id="koc-yanit" rows="5" placeholder="JSON raporunu buraya yapıştır"></textarea>
+            <button type="submit">Raporu doğrula ve göster</button>
+          </form>
+          <p id="koc-yanit-durum" role="status"></p>
+          <div id="koc-yanit-sonuc"></div>
+          <button id="koc-geribildirim" type="button" hidden>Günlüğe geri bildirim olarak ekle</button>
+          <p id="koc-geribildirim-durum" role="status"></p>
+          <h3>Öğrenme deneyi</h3>
+          <div id="koc-deney"></div>
+        </div>
+      </section>
+
       <section class="panel full" aria-labelledby="claude-baslik">
         <h2 id="claude-baslik">Claude ile süreç anlatısı</h2>
         <p>İstem kronolojiyi, fark istatistiklerini ve seçtiğin taslakların başından kısa alıntılar içerir. Her alıntı taslağın en fazla yüzde 80’i ve en çok 500 karakterdir. Ücretsiz Claude hesabında istemi yapıştır ve dönen JSON yanıtını buraya getir.</p>

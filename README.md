@@ -11,6 +11,17 @@ Telefonda tarayıcı menüsündeki **Ana ekrana ekle** (iPhone’da Paylaş → 
 1. **Çevrimdışı günlük ve rapor.** Proje aç, taslak ve diğer günlük kayıtlarını ekle. Ardışık taslakları karşılaştır, sözcük sayısı gelişimini incele ve raporu Markdown olarak indir veya yazdır. Sayfa bir kez açılıp önbelleğe alındıktan sonra internet olmadan çalışır.
 2. **Claude’da aç.** Paylaşmak istediğin taslak alıntılarını seç ve hazırlanan istemi kendi ücretsiz Claude hesabına yapıştır. İstem kronolojiyi, fark istatistiklerini ve seçtiğin kısa alıntıları içerir. Panoya kopyalama başarısız olursa istemi elle kopyala. İstem 60.000 karakterle sınırlıdır.
 3. **Claude’un yanıtını yapıştır.** Gelen JSON’u doğrulat ve süreç anlatısını incele. Geçersiz ISO tarihi veya günlükte birebir bulunmayan kanıt alıntısı içeren aşamalar atılır. Yanıt 100.000 karakterle sınırlıdır.
+4. **Sokratik yazma koçu.** Bir taslak seç, çevrimdışı sorularla metnini gözden geçir ve öz değerlendirmeni kaydet. İstersen aynı taslakla Claude’da koçluk sohbeti aç ve doğrulanan geri bildirimi günlüğüne ekle.
+
+## Sokratik yazma koçu
+
+Koç, yazma kararlarını senin vermen ve kendi cümlelerini geliştirmen için soru sorar. Çevrimdışı çalışırken paragraf ve cümle uzunluğu gibi göstergeleri gözlemler. Rubrikte ana fikir, yapı, kanıt, akıl yürütme ve dil için dört düzey vardır. Seçili taslağı her ölçütte 1–4 arasında puanla. Kaydettiğin öz değerlendirmede en düşük iki ölçüt ve taslaktaki gözlemler, öne çıkan soruları belirler.
+
+Öğrenme deneyi için önce ilk taslağını puanla. Koçun sorularına kendi yanıtlarını ver, metnini düzenle ve **yeni bir taslak** olarak kaydet. Yeni taslağı aynı rubrikle puanla. Deney, taslak sırasına göre puanladığın ilk ve son taslağın ölçütlerini, 5–20 arasındaki toplam puanını ve sözcük sayısını karşılaştırır. Örnek günlükte iki hazır öz değerlendirme vardır. Rubrik puanları Markdown süreç raporunda da görünür.
+
+**Koç talimatını kopyala** düğmesi, Claude Projects’te saklayabileceğin Türkçe talimatı verir. **Bu taslakla Claude’da aç** düğmesi, seçtiğin taslak metnini, rubriği ve varsa öz değerlendirmeni içeren bir istem hazırlar. İstem 60.000 karaktere sığacak şekilde gerekirse taslağın başıyla sınırlandırılır. Sohbet bitince Claude’dan “JSON raporu” iste ve raporu koç bölümüne yapıştır. Claude’un puanlarıyla kendi puanlarını karşılaştırabilirsin. İki veya daha fazla puanlık farklar vurgulanır.
+
+İçe aktarma, gözlemleri taslaktaki alıntılarıyla doğrular. Eşleşmeyen gözlem atılır. Bir sorunun alıntısı eşleşmezse soru korunur ve alıntı kaldırılır. Taslakta bulunmayan, tırnak içinde en az sekiz sözcüklük parçalar içeren sorular, gözlemler veya sonraki adımlar ayrı sayılıp atılır. 400 karakteri aşan soru ve gözlemler de atılır. **Günlüğe geri bildirim olarak ekle** ile doğrulanan soruları ve gözlemleri süreç raporuna alabilirsin.
 
 ## Gizlilik
 
