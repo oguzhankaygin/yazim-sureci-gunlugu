@@ -5,6 +5,8 @@ import { ornekProje } from './lib/ornek.js';
 import { farkYaz, OLCUTLER, puanGecerli, RUBRIK, rubrikGelisim } from './lib/rubrik.js';
 import { kocSorulari, taslakOlc } from './lib/koc.js';
 import { KOC_TALIMATI, kocIstemi, kocYanitiOku } from './lib/koc-claude.js';
+import { cevrimdisiTartisma, rolKaydet, rolSil, ROL_SINIRI, tartismaIstemi, tartismaKaydi,
+  tartismaMarkdown, tartismaYanitiOku, varsayilanRoller, yanitsizItirazSayisi } from './lib/tartisma.js';
 
 const $ = id => document.getElementById(id);
 function ekle(ebeveyn, etiket, metin) {
@@ -112,6 +114,7 @@ function projeSec(i) {
   kayitFormunuSifirla();
   $('yanit-form').reset();
   kocTaslagiGoster(undefined);
+  tartismaTaslagiSec(undefined);
   claudeSonuclariniTemizle();
   goster();
 }
@@ -212,9 +215,13 @@ function raporGoster() {
     ekle(kapsayici, 'h3', 'Rubrik gelişimi');
     rubrikTablosu(kapsayici, gelisim);
   }
-  if (rapor.kocGeribildirimleri.length) {
-    ekle(kapsayici, 'h3', 'Sokratik koç geri bildirimleri');
-    for (const k of rapor.kocGeribildirimleri) {
+  for (const [baslik, kayitlar] of [
+    ['Sokratik koç geri bildirimleri', rapor.kocGeribildirimleri],
+    ['Tartışma masası geri bildirimleri', rapor.tartismaGeribildirimleri]
+  ]) {
+    if (!kayitlar.length) continue;
+    ekle(kapsayici, 'h3', baslik);
+    for (const k of kayitlar) {
       zaman(ekle(kapsayici, 'p'), k.zaman);
       ekle(kapsayici, 'p', k.alanlar.metin).className = 'koc-geribildirim-metni';
     }
@@ -267,6 +274,7 @@ function goster() {
   }
   raporGoster();
   kocGoster();
+  tartismaGoster();
 
   const secenekler = $('alinti-secim');
   secenekler.replaceChildren();
@@ -691,6 +699,269 @@ $('koc-geribildirim').addEventListener('click', () => {
   $('koc-geribildirim-durum').textContent = $('durum').textContent;
   $('koc-geribildirim-durum').tabIndex = -1;
   $('koc-geribildirim-durum').focus();
+});
+
+const tartismalar = new WeakMap();
+let tartismaTaslak;
+let tartisma;
+let rolIndisi;
+let tartismaKopyalama = 0;
+
+function tartismaIstemiTemizle() {
+  tartismaKopyalama++;
+  $('tartisma-istem-kutu').hidden = true;
+  $('tartisma-istem').value = $('tartisma-istem-durum').textContent = '';
+}
+
+function tartismaTaslagiSec(taslak) {
+  tartismaTaslak = taslak;
+  tartismaIstemiTemizle();
+  $('tartisma-yanit-form').reset();
+  $('tartisma-rol-form').hidden = true;
+  for (const id of ['tartisma-yanit-durum', 'tartisma-rol-durum', 'tartisma-kayit-durum']) $(id).textContent = '';
+  $('tartisma-rol-ayarlari').open = $('tartisma-claude').open = false;
+  if (!taslak) {
+    tartisma = undefined;
+    $('tartisma-roller').replaceChildren();
+    $('tartisma-ozet').replaceChildren();
+    $('tartisma-konu').value = $('tartisma-tez').value = $('tartisma-sayac').textContent = '';
+    return;
+  }
+  const kayit = proje().kayitlar[taslak.sira];
+  if (!tartismalar.has(kayit)) {
+    const roller = varsayilanRoller();
+    tartismalar.set(kayit, { konu: '', tez: '', roller, cevrimdisi: cevrimdisiTartisma(taslak.alanlar.metin, roller) });
+  }
+  tartisma = tartismalar.get(kayit);
+  $('tartisma-konu').value = tartisma.konu;
+  $('tartisma-tez').value = tartisma.tez;
+  $('tartisma-yanit-durum').textContent = tartisma.claudeDurum ?? '';
+  tartismaRolListesi();
+  tartismaKartlari();
+}
+
+function tartismaGoster() {
+  const secim = $('tartisma-taslak');
+  const taslak = rapor.taslaklar.find(t => t.sira === tartismaTaslak?.sira) ?? rapor.taslaklar.at(-1);
+  secim.replaceChildren();
+  for (const t of rapor.taslaklar) secenek(secim, t.sira, `Taslak ${t.no} · ${tarihYaz(t.zaman)}`);
+  if (taslak) secim.value = taslak.sira;
+  $('tartisma-alan').hidden = !taslak;
+  $('tartisma-yok').hidden = Boolean(taslak);
+  if (taslak?.sira !== tartismaTaslak?.sira || taslak?.alanlar !== tartismaTaslak?.alanlar) tartismaTaslagiSec(taslak);
+  else tartismaTaslak = taslak;
+}
+
+function tartismaRolListesi() {
+  const liste = $('tartisma-rol-listesi');
+  $('tartisma-rol-baslik').textContent = `Rolleri düzenle (${tartisma.roller.length}/${ROL_SINIRI})`;
+  liste.replaceChildren();
+  const duzenle = (ad, i) => {
+    const dugme = ekle(liste, 'button', ad);
+    dugme.type = 'button';
+    dugme.addEventListener('click', () => {
+      rolIndisi = i;
+      const form = $('tartisma-rol-form');
+      const rol = tartisma.roller[i];
+      form.elements.ad.value = rol?.ad ?? '';
+      form.elements.bakis.value = rol?.bakis ?? '';
+      $('tartisma-rol-sil').hidden = !rol || tartisma.roller.length === 1;
+      form.hidden = false;
+      $('tartisma-rol-durum').textContent = '';
+      form.elements.ad.focus();
+    });
+  };
+  tartisma.roller.forEach(({ ad }, i) => duzenle(ad, i));
+  if (tartisma.roller.length < ROL_SINIRI) duzenle('Rol ekle', tartisma.roller.length);
+}
+
+function tartismaVerisi() {
+  const claude = new Map(tartisma.claude?.roller.map(g => [g.rol, g.itirazlar]));
+  const gruplar = tartisma.cevrimdisi.map(({ rol, itirazlar }, i) => ({
+    rol, bakis: tartisma.roller[i].bakis, itirazlar: [...itirazlar, ...(claude.get(rol) ?? [])]
+  }));
+  return { taslak: tartismaTaslak, konu: tartisma.konu, tez: tartisma.tez, gruplar, ozet: tartisma.claude?.ozet };
+}
+
+function tartismaSayaciGoster(gruplar = tartismaVerisi().gruplar) {
+  const sayac = $('tartisma-sayac');
+  const mesaj = `${yanitsizItirazSayisi(gruplar)} yanıtlanmamış itiraz`;
+  if (sayac.textContent !== mesaj) sayac.textContent = mesaj;
+}
+
+function tartismaKartlari() {
+  const { gruplar, ozet } = tartismaVerisi();
+  const panel = $('tartisma-roller');
+  const acik = new Set(Array.from(panel.querySelectorAll('details[open]'), d => d.dataset.rol));
+  panel.replaceChildren();
+  gruplar.forEach(({ rol, bakis, itirazlar }, i) => {
+    const kart = ekle(panel, 'section');
+    kart.className = 'tartisma-rol';
+    const baslik = ekle(kart, 'h4', rol);
+    baslik.id = 'tartisma-rol-' + i;
+    kart.setAttribute('aria-labelledby', baslik.id);
+    ekle(kart, 'p', bakis);
+    const detay = ekle(kart, 'details');
+    detay.dataset.rol = rol;
+    detay.open = acik.has(rol);
+    ekle(detay, 'summary', `${itirazlar.length} itirazı incele`);
+    const liste = ekle(detay, 'ol');
+    for (const oge of itirazlar) {
+      const li = ekle(liste, 'li');
+      if (oge.itiraz) ekle(li, 'p', 'Claude · ' + oge.itiraz);
+      if (oge.alinti) ekle(li, 'blockquote', oge.alinti).className = 'koc-alinti';
+      else if (oge.alintiDogrulandi === false) ekle(li, 'p', 'Alıntı doğrulanamadı.').className = 'koc-alinti';
+      const etiket = ekle(li, 'label', oge.soru);
+      const yanit = ekle(etiket, 'textarea');
+      yanit.rows = 2;
+      yanit.value = oge.yanit ?? '';
+      yanit.addEventListener('input', () => {
+        oge.yanit = yanit.value;
+        tartismaSayaciGoster(gruplar);
+        $('tartisma-kayit-durum').textContent = '';
+      });
+    }
+  });
+  const ozetPanel = $('tartisma-ozet');
+  ozetPanel.replaceChildren();
+  if (ozet) {
+    ekle(ozetPanel, 'h3', 'Moderatör özeti');
+    ekle(ozetPanel, 'p', ozet);
+  }
+  tartismaSayaciGoster(gruplar);
+}
+
+function tartismaClaudeTemizle() {
+  tartismaIstemiTemizle();
+  tartisma.claudeDurum = '';
+  if (tartisma.claude) {
+    tartisma.claude = undefined;
+    tartisma.claudeDurum = 'Tartışma bilgileri değişti. Güncel bilgilerle yeni bir Claude yanıtı alabilirsin.';
+  }
+  $('tartisma-yanit-durum').textContent = tartisma.claudeDurum;
+  $('tartisma-yanit-form').reset();
+}
+
+function tartismaRolleriniGuncelle(roller, mesaj) {
+  const onceki = new Map(tartisma.cevrimdisi.map(grup => [grup.rol, grup.itirazlar]));
+  tartisma.cevrimdisi = cevrimdisiTartisma(tartismaTaslak.alanlar.metin, roller);
+  for (const grup of tartisma.cevrimdisi) {
+    const yanitlar = new Map(onceki.get(grup.rol)?.map(oge => [oge.soru, oge.yanit]));
+    for (const oge of grup.itirazlar) oge.yanit = yanitlar.get(oge.soru);
+  }
+  tartisma.roller = roller;
+  tartismaClaudeTemizle();
+  $('tartisma-rol-form').hidden = true;
+  $('tartisma-kayit-durum').textContent = '';
+  tartismaRolListesi();
+  tartismaKartlari();
+  const durum = $('tartisma-rol-durum');
+  durum.textContent = mesaj;
+  durum.tabIndex = -1;
+  durum.focus();
+}
+
+$('tartisma-taslak').addEventListener('change', olay => {
+  tartismaTaslagiSec(rapor.taslaklar.find(t => t.sira === Number(olay.target.value)));
+});
+for (const alan of ['konu', 'tez']) {
+  $('tartisma-' + alan).addEventListener('input', olay => {
+    const raporVardi = Boolean(tartisma.claude);
+    tartisma[alan] = olay.target.value;
+    if (raporVardi || !$('tartisma-istem-kutu').hidden) tartismaClaudeTemizle();
+    if (raporVardi) tartismaKartlari();
+    $('tartisma-kayit-durum').textContent = '';
+  });
+}
+$('tartisma-rol-form').addEventListener('submit', olay => {
+  olay.preventDefault();
+  const { ad, bakis } = olay.currentTarget.elements;
+  try {
+    tartismaRolleriniGuncelle(rolKaydet(tartisma.roller, { ad: ad.value, bakis: bakis.value }, rolIndisi), 'Rol kaydedildi.');
+  } catch (hata) {
+    $('tartisma-rol-durum').textContent = hata.message;
+  }
+});
+$('tartisma-rol-sil').addEventListener('click', () => {
+  tartismaRolleriniGuncelle(rolSil(tartisma.roller, rolIndisi), 'Rol kaldırıldı.');
+});
+$('tartisma-rol-vazgec').addEventListener('click', () => {
+  $('tartisma-rol-form').hidden = true;
+  $('tartisma-rol-listesi').children[rolIndisi]?.focus();
+});
+$('tartisma-istem-sec').addEventListener('click', () => {
+  $('tartisma-istem').focus();
+  $('tartisma-istem').select();
+});
+$('tartisma-ac').addEventListener('click', async () => {
+  const istek = ++tartismaKopyalama;
+  const mesaj = $('tartisma-istem-durum');
+  let sonuc;
+  try {
+    sonuc = tartismaIstemi(tartismaTaslak.alanlar.metin, tartisma.konu, tartisma.tez, tartisma.roller);
+  } catch (hata) {
+    mesaj.textContent = hata.message;
+    $(tartisma.konu.trim() ? 'tartisma-tez' : 'tartisma-konu').focus();
+    return;
+  }
+  const { istem, kirpildi } = sonuc;
+  const alan = $('tartisma-istem');
+  const kirpma = kirpildi ? ' İsteme taslağın başlangıcı sığdı.' : '';
+  alan.value = istem;
+  $('tartisma-istem-kutu').hidden = false;
+  try {
+    const kopyalama = navigator.clipboard?.writeText(istem);
+    window.open('https://claude.ai/new', '_blank', 'noopener');
+    if (!kopyalama) throw new Error('Pano kullanılamıyor.');
+    await kopyalama;
+    if (istek === tartismaKopyalama) mesaj.textContent = 'İstem kopyalandı. Claude’da yapıştır.' + kirpma;
+  } catch {
+    if (istek !== tartismaKopyalama) return;
+    mesaj.textContent = 'Panoya erişilemedi. İstemi elle kopyalayabilirsin.' + kirpma;
+    alan.focus();
+    alan.select();
+  }
+});
+
+$('tartisma-yanit-form').addEventListener('submit', olay => {
+  olay.preventDefault();
+  try {
+    const onceki = tartisma.claude;
+    const sonuc = tartismaYanitiOku($('tartisma-yanit').value, tartismaTaslak.alanlar.metin, tartisma.roller);
+    for (const grup of sonuc.roller) {
+      const eski = onceki?.roller.find(g => g.rol === grup.rol)?.itirazlar ?? [];
+      for (const oge of grup.itirazlar) {
+        oge.yanit = eski.find(e => e.itiraz === oge.itiraz && e.soru === oge.soru && e.alinti === oge.alinti)?.yanit;
+      }
+    }
+    tartisma.claude = sonuc;
+    const adet = sonuc.roller.reduce((sayi, rol) => sayi + rol.itirazlar.length, 0);
+    tartisma.claudeDurum = `${adet} itiraz eklendi. ${sonuc.eslesmeyen} alıntı doğrulanamadı. ` +
+      `${sonuc.atilan} geçersiz veya fazla öğe, ${sonuc.yazdigiIcinAtilan} yeniden yazım önerisi atıldı.`;
+    $('tartisma-yanit-durum').textContent = tartisma.claudeDurum;
+    $('tartisma-kayit-durum').textContent = '';
+    tartismaKartlari();
+  } catch (hata) {
+    $('tartisma-yanit-durum').textContent = hata.message;
+  }
+});
+
+$('tartisma-indir').addEventListener('click', () => {
+  indir('tartisma-masasi.md', 'text/markdown;charset=utf-8', tartismaMarkdown(tartismaVerisi()));
+});
+$('tartisma-kaydet').addEventListener('click', () => {
+  const kayit = tartismaKaydi(tartismaVerisi(), new Date().toISOString());
+  if (kayit.alanlar.metin === tartisma.sonKayit && proje().kayitlar.some(k =>
+    k.tur === kayit.tur && k.alanlar.kisi === kayit.alanlar.kisi && k.alanlar.metin === kayit.alanlar.metin)) {
+    $('tartisma-kayit-durum').textContent = 'Bu tartışma günlüğe zaten eklendi.';
+    return;
+  }
+  proje().kayitlar.push(kayit);
+  tartisma.sonKayit = kayit.alanlar.metin;
+  claudeSonuclariniTemizle();
+  goster();
+  sakla('Tartışma geri bildirimi günlüğe eklendi.');
+  $('tartisma-kayit-durum').textContent = $('durum').textContent;
 });
 
 kayitFormunuSifirla();

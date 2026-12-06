@@ -125,3 +125,18 @@ footer a { display: inline-block; margin-inline-end: 1rem; }
 .koc-alinti { margin: .3rem 0 .75rem; color: var(--muted); font-style: italic; white-space: pre-wrap; }
 .koc-fark { background: var(--removed); color: var(--removed-ink); }
 .koc-geribildirim-metni { white-space: pre-wrap; }
+
+.tartisma-girdiler, .tartisma-roller {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: .75rem;
+  margin-block: .75rem;
+  align-items: start;
+}
+.tartisma-rol { border: 1px solid var(--line); border-radius: .75rem; padding: .85rem; min-width: 0; }
+.tartisma-rol h4 { margin: 0; }
+.tartisma-rol > p { color: var(--muted); }
+.tartisma-rol ol { padding-inline-start: 1.4rem; }
+.tartisma-rol li { margin-block: .85rem; }
+#tartisma-rol-listesi, #tartisma-istem-kutu, #tartisma-yanit-form { margin-top: .75rem; }
+#tartisma-istem-kutu .actions, #tartisma-yanit-form button { margin-top: .55rem; }

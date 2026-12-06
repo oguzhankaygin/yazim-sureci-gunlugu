@@ -37,6 +37,7 @@ export function raporOlustur(proje) {
   return {
     kronoloji, taslaklar, yz, kocGeribildirimleri: kronoloji.filter(k =>
       k.tur === 'geribildirim' && k.alanlar.kisi === KOC_KISI),
+    tartismaGeribildirimleri: kronoloji.filter(k => k.tur === 'geribildirim' && k.alanlar.kisi === TARTISMA_KISI),
     kaynaklar: kronoloji.filter(kayit => kayit.tur === 'kaynak'),
     ilk: kronoloji[0]?.zaman, son: kronoloji.at(-1)?.zaman
   };
@@ -60,6 +61,7 @@ export const aralikYaz = ({ ilk, son }) => {
   return `${tarihYaz(ilk)} – ${tarihYaz(son)} (${sure.join(' ') || '0 saniye'})`;
 };
 
+export const TARTISMA_KISI = 'Tartışma masası';
 export const KOC_KISI = 'Claude (Sokratik koç)';
 
 export const IZ_ACIKLAMASI = 'Korunan oran, paylaştığınız YZ çıktısındaki ardışık sekiz sözcüklük dizilerin sonraki taslaklarda birebir geçen payıdır. Bu ölçüm kendi beyanınızı destekler. Bir tespit sonucu veya taslağın YZ tarafından yazılan yüzdesi değildir.';
@@ -84,9 +86,12 @@ export function markdownRapor(proje, rapor) {
     '## Sözcük sayısı gelişimi',
     liste(rapor.taslaklar, t => `- Taslak ${t.no} (${tarihYaz(t.zaman)}): ${t.sozcuk} sözcük`),
     ...rubrik,
-    ...(rapor.kocGeribildirimleri?.length ? [
-      '## Sokratik koç geri bildirimleri',
-      ...rapor.kocGeribildirimleri.map(k => [
+    ...[
+      ['Sokratik koç geri bildirimleri', rapor.kocGeribildirimleri],
+      ['Tartışma masası geri bildirimleri', rapor.tartismaGeribildirimleri]
+    ].flatMap(([baslik, kayitlar]) => kayitlar?.length ? [
+      '## ' + baslik,
+      ...kayitlar.map(k => [
         '### ' + tarihYaz(k.zaman),
         ...k.alanlar.metin.split('\n').filter(satir => satir.trim()).map(satir => '- ' + guvenli(satir))
       ].join('\n'))

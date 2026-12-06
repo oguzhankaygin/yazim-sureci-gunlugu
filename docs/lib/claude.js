@@ -60,29 +60,50 @@ export function istemOlustur(proje, rapor, secilenler) {
   return { istem: ON + govde + kayitlar.join(',') + ']}' + SON, kirpildi };
 }
 
-export function* jsonAdaylari(metin, butce = Infinity) {
-  // Her "{" konumundan dengeli bir aday dene (en fazla 200): eşi olmayan bir parantez
-  // sonraki geçerli JSON'u yutmasın. Dizgilerdeki süslü parantezler veri sayılır.
+export function taslakliIstem(talimat, veri, taslak) {
+  const on = talimat + '\n\n<veri>\n';
+  const son = '\n</veri>';
+  const govde = veriJson({ ...veri, taslak: '' }).slice(0, -2);
+  const kapasite = ISTEM_SINIRI - on.length - govde.length - son.length - 2;
+  let alt = 0;
+  let ust = Math.min(taslak.length, kapasite);
+  while (alt < ust) {
+    const orta = Math.ceil((alt + ust) / 2);
+    if (veriJson(taslak.slice(0, orta)).length - 2 <= kapasite) alt = orta;
+    else ust = orta - 1;
+  }
+  if (alt < taslak.length && /[\uD800-\uDBFF]/.test(taslak[alt - 1] ?? '')) alt--;
+  return { istem: on + govde + veriJson(taslak.slice(0, alt)).slice(1) + '}' + son, kirpildi: alt < taslak.length };
+}
+
+export function* jsonAdaylari(metin) {
+  if (!metin.includes('{')) return;
+  // Her konumdan sonraki eşleşmemiş kapanışı sağdan sola hesapla.
+  // Dengeli nesneler ve dizgiler tek adımda geçilir. 0, kapanış yok demektir.
+  const kapanis = new Uint32Array(metin.length + 1);
+  const kacisli = new Uint8Array(metin.length);
+  let kacis = false;
+  for (let i = 0; i < metin.length; i++) {
+    if (metin[i] === '"') kacisli[i] = kacis;
+    kacis = metin[i] === '\\' && !kacis;
+  }
+  let tirnakSonu = 0;
+  for (let i = metin.length - 1; i >= 0; i--) {
+    switch (metin[i]) {
+      case '}': kapanis[i] = i + 1; break;
+      case '{': kapanis[i] = kapanis[i + 1] ? kapanis[kapanis[i + 1]] : 0; break;
+      case '"':
+        kapanis[i] = tirnakSonu ? kapanis[tirnakSonu] : 0;
+        if (!kacisli[i]) tirnakSonu = i + 1;
+        break;
+      default: kapanis[i] = kapanis[i + 1];
+    }
+  }
   let denenen = 0;
   for (let bas = metin.indexOf('{'); bas >= 0 && denenen < 200; bas = metin.indexOf('{', bas + 1)) {
     denenen++;
-    let derinlik = 0;
-    let dizgi = false;
-    let kacis = false;
-    for (let i = bas; i < metin.length; i++) {
-      if (--butce < 0) return;
-      const harf = metin[i];
-      if (dizgi) {
-        if (kacis) kacis = false;
-        else if (harf === '\\') kacis = true;
-        else if (harf === '"') dizgi = false;
-      } else if (harf === '"') dizgi = true;
-      else if (harf === '{') derinlik++;
-      else if (harf === '}' && --derinlik === 0) {
-        yield metin.slice(bas, i + 1);
-        break;
-      }
-    }
+    const son = kapanis[bas + 1];
+    if (son) yield metin.slice(bas, son);
   }
 }
 
@@ -91,12 +112,7 @@ const kisaMetin = (deger, sinir) =>
 
 export function yanitOku(metin, proje) {
   if (metin.length > YANIT_SINIRI) throw new Error('Yanıt 100.000 karakteri aşıyor.');
-  const bloklar = metin.matchAll(/(?:^|\r?\n)[ \t]*```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```/g);
-  function* adaylar() {
-    yield* jsonAdaylari(metin);
-    for (const blok of bloklar) yield* jsonAdaylari(blok[1]);
-  }
-  for (const aday of adaylar()) {
+  for (const aday of jsonAdaylari(metin)) {
     let veri;
     try {
       veri = JSON.parse(aday);

@@ -139,6 +139,65 @@
         </div>
       </section>
 
+      <section class="panel full" id="tartisma" aria-labelledby="tartisma-baslik">
+        <h2 id="tartisma-baslik">Tartışma masası</h2>
+        <p id="tartisma-yok">Tartışma başlatmak için bu projeye bir taslak ekle.</p>
+        <div id="tartisma-alan" hidden>
+          <p>Farklı paydaşların itirazlarını incele ve her birine kendi yanıtını yaz.</p>
+          <label for="tartisma-taslak">Üzerinde çalışacağın taslak</label>
+          <select id="tartisma-taslak"></select>
+          <div class="tartisma-girdiler">
+            <label>Konu<input id="tartisma-konu" maxlength="200"></label>
+            <label>Tezin (tek cümle)<input id="tartisma-tez" maxlength="500"></label>
+          </div>
+          <details id="tartisma-rol-ayarlari" class="privacy">
+            <summary id="tartisma-rol-baslik">Rolleri düzenle</summary>
+            <div class="actions" id="tartisma-rol-listesi"></div>
+            <form id="tartisma-rol-form" hidden>
+              <div class="tartisma-girdiler">
+                <label>Rol adı<input name="ad" maxlength="80" required></label>
+                <label>Bakış açısı<input name="bakis" maxlength="300" required></label>
+              </div>
+              <div class="actions">
+                <button type="submit">Rolü kaydet</button>
+                <button id="tartisma-rol-sil" type="button" hidden>Rolü kaldır</button>
+                <button id="tartisma-rol-vazgec" type="button">Vazgeç</button>
+              </div>
+            </form>
+            <p id="tartisma-rol-durum" role="status"></p>
+          </details>
+          <details id="tartisma-claude" class="privacy">
+            <summary>Claude ile ek itirazlar al</summary>
+            <p>İstem, seçtiğin taslağı, konunu, tezini ve rolleri içerir. Claude’da istemi yapıştır, ardından yanıtı buraya getir.</p>
+            <button id="tartisma-ac" type="button">Claude’da aç</button>
+            <div id="tartisma-istem-kutu" hidden>
+              <label for="tartisma-istem">Hazır istem</label>
+              <textarea id="tartisma-istem" rows="5" readonly></textarea>
+              <div class="actions">
+                <button id="tartisma-istem-sec" type="button">İstemin tamamını seç</button>
+                <a href="https://claude.ai/new" target="_blank" rel="noopener">Claude sekmesini aç</a>
+              </div>
+            </div>
+            <p id="tartisma-istem-durum" role="status"></p>
+            <form id="tartisma-yanit-form">
+              <label for="tartisma-yanit">Claude’un JSON yanıtını yapıştır</label>
+              <textarea id="tartisma-yanit" rows="5" required></textarea>
+              <button type="submit">İtirazları doğrula ve göster</button>
+            </form>
+            <p id="tartisma-yanit-durum" role="status"></p>
+          </details>
+          <h3>İtirazlar ve yanıtların</h3>
+          <p id="tartisma-sayac" role="status"></p>
+          <div id="tartisma-roller" class="tartisma-roller"></div>
+          <div id="tartisma-ozet"></div>
+          <div class="actions">
+            <button id="tartisma-kaydet" type="button" class="primary">Günlüğe ekle</button>
+            <button id="tartisma-indir" type="button">Tartışma özetini indir (.md)</button>
+          </div>
+          <p id="tartisma-kayit-durum" role="status"></p>
+        </div>
+      </section>
+
       <section class="panel full" aria-labelledby="claude-baslik">
         <h2 id="claude-baslik">Claude ile süreç anlatısı</h2>
         <p>İstem kronolojiyi, fark istatistiklerini ve seçtiğin taslakların başından kısa alıntılar içerir. Her alıntı taslağın en fazla yüzde 80’i ve en çok 500 karakterdir. Ücretsiz Claude hesabında istemi yapıştır ve dönen JSON yanıtını buraya getir.</p>

@@ -23,6 +23,15 @@ Koç, yazma kararlarını senin vermen ve kendi cümlelerini geliştirmen için 
 
 İçe aktarma, gözlemleri taslaktaki alıntılarıyla doğrular. Eşleşmeyen gözlem atılır. Bir sorunun alıntısı eşleşmezse soru korunur ve alıntı kaldırılır. Taslakta bulunmayan, tırnak içinde en az sekiz sözcüklük parçalar içeren sorular, gözlemler veya sonraki adımlar ayrı sayılıp atılır. 400 karakteri aşan soru ve gözlemler de atılır. **Günlüğe geri bildirim olarak ekle** ile doğrulanan soruları ve gözlemleri süreç raporuna alabilirsin.
 
+## Tartışma masası
+
+1. Bir taslak seç, tartışmanın konusunu ve tek cümlelik tezini yaz. Öğretim üyesi, öğrenci, etik uzmanı ve teknoloji savunucusu hazır gelir. **Rolleri düzenle** menüsünden rollerin adını ve bakış açısını değiştir, rol ekle veya kaldır. Bir tartışmada en çok altı rol bulunabilir.
+2. Rol kartlarını aç ve soruların altına kendi yanıtlarını veya çürütmelerini yaz. Çevrimdışı sorular, paydaşların tipik itirazlarıyla birlikte karşı görüş, kanıt, kesin genelleme ve tanımı belirsiz kavramlara ilişkin taslak işaretlerinden yararlanır. Bu işaretler, bir karşı görüşün gerçekten ele alındığını veya bir iddianın kanıtlandığını doğrulamaz.
+3. Daha fazla itiraz için **Claude’da aç** ile istemi hazırla ve Claude’a yapıştır. Panoya erişilemezse istemi metin alanından elle kopyala. İstem 60.000 karaktere sığacak biçimde gerekirse taslağın başlangıcını alır. Claude’un JSON yanıtını (en çok 100.000 karakter) geri yapıştır. Tanımlı rollerden en çok üçer itiraz gösterilir. Boşluk ve tırnak farkları ile üç noktalı kısaltmalar alıntı eşleşmesini engellemez. Eşleşmeyen alıntı kaldırılır ve itiraz işaretlenir. Taslakta geçmeyen, tırnak içinde sekiz veya daha fazla sözcüklük yeniden yazım önerileri atılır.
+4. **Günlüğe ekle** ile itirazları ve yazdığın yanıtları süreç raporuna giren bir geri bildirim kaydı olarak sakla. **Tartışma özetini indir (.md)** ile kayıt oluşturmadan bir Markdown kopyası alabilirsin.
+
+Tartışma çalışma alanı açık sekmede taslak başına tutulur. Sayfayı yenilemeden veya taslağı düzenlemeden önce çalışmanı günlüğe ekleyebilir ya da indirebilirsin. Konu, tez veya roller değiştiğinde önceki Claude itirazları çalışma alanından kaldırılır.
+
 ## Gizlilik
 
 Projeler ve kayıtlar, saklama izni verilene kadar açık sekmenin belleğindedir. İzin verildiğinde tarayıcı verileri localStorage’da saklar. İzni kaldırmak kalıcı kopyayı, **Verilerimi sil** düğmesi de açık günlükleri siler. JSON yedekleri izin durumundan bağımsız olarak indirilebilir. Yedek içe aktarma mevcut projelere ekleme yapar. Claude, öğrenci hazır istemi kendi hesabına yapıştırdığında istemdeki verileri alır.
