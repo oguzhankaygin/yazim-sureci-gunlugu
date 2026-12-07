@@ -1,3 +1,4 @@
+import { karneOzeti } from './karne.js';
 import { TUR } from './gunluk.js';
 import { fark } from './fark.js';
 import { farkYaz, rubrikGelisim } from './rubrik.js';
@@ -35,7 +36,7 @@ export function raporOlustur(proje) {
     ).map(taslak => taslak.alanlar.metin))
   }));
   return {
-    kronoloji, taslaklar, yz, kocGeribildirimleri: kronoloji.filter(k =>
+    kronoloji, taslaklar, yz, karne: karneOzeti(yz), kocGeribildirimleri: kronoloji.filter(k =>
       k.tur === 'geribildirim' && k.alanlar.kisi === KOC_KISI),
     tartismaGeribildirimleri: kronoloji.filter(k => k.tur === 'geribildirim' && k.alanlar.kisi === TARTISMA_KISI),
     kaynaklar: kronoloji.filter(kayit => kayit.tur === 'kaynak'),
@@ -65,6 +66,20 @@ export const TARTISMA_KISI = 'Tartışma masası';
 export const KOC_KISI = 'Claude (Sokratik koç)';
 
 export const IZ_ACIKLAMASI = 'Korunan oran, paylaştığınız YZ çıktısındaki ardışık sekiz sözcüklük dizilerin sonraki taslaklarda birebir geçen payıdır. Bu ölçüm kendi beyanınızı destekler. Bir tespit sonucu veya taslağın YZ tarafından yazılan yüzdesi değildir.';
+
+export function karneSatirlari(karne) {
+  const { evet, kismen, hayir, yanitsiz } = karne.ozDegerler;
+  const dagilim = Object.entries(karne.kullanimlar).filter(([, sayi]) => sayi)
+    .map(([ad, sayi]) => `${ad} ${sayi} (${oranYaz(sayi / karne.toplam)})`).join(' · ');
+  return [
+    `YZ etkileşimi · ${karne.toplam}`,
+    `Kendi sözleriyle açıklanan · ${karne.aciklanan}/${karne.toplam} (${oranYaz(karne.aciklamaOrani)})`,
+    `Doğrulandığı belirtilen · ${karne.dogrulanan}/${karne.toplam} (${oranYaz(karne.dogrulamaOrani)})`,
+    `YZ olmadan yapabilirim · Evet ${evet} · Kısmen ${kismen} · Hayır ${hayir} · Yanıtsız ${yanitsiz}`,
+    `Yüksek metin benzerliği görülen · ${karne.benzer}`,
+    `Kullanım türleri · ${dagilim || 'Henüz etkileşim yok'}`
+  ];
+}
 
 export function markdownRapor(proje, rapor) {
   const guvenli = metin => metin.trim().replace(/\s+/g, ' ')
@@ -102,6 +117,9 @@ export function markdownRapor(proje, rapor) {
       '| --- | --- | --- | --- | --- | --- |', ...rapor.yz.map(k =>
         `| ${tarihYaz(k.zaman)} | ${hucre(k.alanlar.arac)} | ${hucre(k.alanlar.istek)} | ${hucre(k.alanlar.yanit)} | ${hucre(k.alanlar.kullanim)} | ${oranYaz(k.oran)} |`)].join('\n')
       : 'Henüz kayıt yok.',
+    '## YZ öğrenme karnesi',
+    karneSatirlari(rapor.karne).map(satir => '- ' + satir).join('\n'),
+    ...(rapor.karne.oneri ? [rapor.karne.oneri] : []),
     '## Kaynak notları',
     liste(rapor.kaynaklar, k => `- ${guvenli(k.alanlar.kaynak)} — ${guvenli(k.alanlar.not)}`)
   ].join('\n\n') + '\n';

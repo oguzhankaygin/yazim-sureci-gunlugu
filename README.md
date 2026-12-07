@@ -13,6 +13,14 @@ Telefonda tarayıcı menüsündeki **Ana ekrana ekle** (iPhone’da Paylaş → 
 3. **Claude’un yanıtını yapıştır.** Gelen JSON’u doğrulat ve süreç anlatısını incele. Geçersiz ISO tarihi veya günlükte birebir bulunmayan kanıt alıntısı içeren aşamalar atılır. Yanıt 100.000 karakterle sınırlıdır.
 4. **Sokratik yazma koçu.** Bir taslak seç, çevrimdışı sorularla metnini gözden geçir ve öz değerlendirmeni kaydet. İstersen aynı taslakla Claude’da koçluk sohbeti aç ve doğrulanan geri bildirimi günlüğüne ekle.
 
+## YZ öğrenme karnesi
+
+1. Bir **YZ etkileşimi** kaydet ve **YZ öğrenme karnesi** bölümünden seç. Çevrimdışı kontrol kartında ne anladığını en az bir cümleyle açıkla, yanıtı nasıl doğruladığını ve aynı işi YZ olmadan yapıp yapamayacağını belirt. Kaynağı kontrol ettiysen adını veya bağlantısını yaz. **Kontrol kartını kaydet** ile yanıtlarını YZ etkileşiminin yanında sakla. Örnek günlükte iki YZ etkileşimi ve bir benzerlik uyarısı hazır gelir.
+2. Proje özeti, tüm YZ etkileşimleri içinde kendi sözlerinle açıklanan ve doğrulandığını belirttiğin kayıtların oranını, öz değerlendirme dağılımını ve isteklerin yaklaşık kullanım türünü gösterir. Özet Markdown ve yazdırılan süreç raporuna girer. Kontrol kartlarının metni ve mini sınav cevapların JSON yedeğinde saklanır.
+3. İstersen **Claude ile mini sınav** bölümünden seçili isteği, YZ yanıtını ve kendi açıklamanı içeren istemi hazırla. Pano kullanılamazsa metin alanından kopyala. Claude’un JSON yanıtını (en çok 100.000 karakter) geri yapıştır. Açıklamanda geçmeyen geri bildirim alıntıları ve geçersiz öğeler ayrı ayrı elenir. Kendi örneğini verme, bir iddianın kaynağını sorgulama ve kavram yanılgısını yoklama sorularına cevap yazıp kontrol kartıyla birlikte kaydet.
+
+Benzerlik kontrolü, açıklamandaki ardışık dört sözcüklük dizileri ve en uzun ortak diziyi kayıtlı YZ metniyle karşılaştırır. Yüksek benzerlik görülen kartlar kendi sözleriyle açıklanan kayıtların oranına katılmaz. Bu ölçüm bir not ya da yazarlık kanıtı değildir. Doğrulama oranı kendi beyanına dayanır. Kullanım türleri sözlük kurallarıyla tahmin edilir; belirsiz istekler **Diğer** sayılır. Claude’dan dönen geri bildirimde alıntının geçtiği kontrol edilir. Geri bildirimin doğruluğunu ayrıca değerlendir.
+
 ## Sokratik yazma koçu
 
 Koç, yazma kararlarını senin vermen ve kendi cümlelerini geliştirmen için soru sorar. Çevrimdışı çalışırken paragraf ve cümle uzunluğu gibi göstergeleri gözlemler. Rubrikte ana fikir, yapı, kanıt, akıl yürütme ve dil için dört düzey vardır. Seçili taslağı her ölçütte 1–4 arasında puanla. Kaydettiğin öz değerlendirmede en düşük iki ölçüt ve taslaktaki gözlemler, öne çıkan soruları belirler.

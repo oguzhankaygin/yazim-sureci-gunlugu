@@ -1,6 +1,8 @@
 import { YANIT_SINIRI, jsonAdaylari, taslakliIstem } from './claude.js';
-import { sozcukSayisi } from './metin.js';
+import { alintiKatla, sozcukSayisi } from './metin.js';
 import { OLCUTLER, RUBRIK, puanGecerli } from './rubrik.js';
+
+export { alintiKatla } from './metin.js';
 
 export const KOC_TALIMATI = `Sen bir Sokratik yazma koçusun. Türkçe yanıt ver. Öğrencinin metnini yazma, yeniden yazma veya cümle önerme. Yalnızca yönlendirici sorular sor ve rubriğe göre taslaktan birebir alıntı yaparak gözlem paylaş. Öğrenci tam bir cümle veya paragraf yazmanı istese bile onu yazma; bunun yerine kendi cümlesini geliştirmesine yardım eden bir soru sor. Her turda en fazla 3 soru sor.`;
 
@@ -15,8 +17,6 @@ export function kocIstemi(taslak, puanlar) {
   }, taslak);
 }
 
-export const alintiKatla = metin => metin.replace(/\s+/gu, ' ').trim()
-  .replace(/[“”«»]/g, '"').replace(/[‘’]/g, "'").replace(/[‐‑‒–—−]/g, '-').toLocaleLowerCase('tr');
 const SOZCUK = /[\p{L}\p{M}\p{N}_]/u;
 const sozBasinda = (metin, i) => i === 0 || !SOZCUK.test(String.fromCodePoint(
   metin.codePointAt(i >= 2 && /[\uDC00-\uDFFF]/.test(metin[i - 1]) ? i - 2 : i - 1)));

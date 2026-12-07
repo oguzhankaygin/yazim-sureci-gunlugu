@@ -1,12 +1,16 @@
 import { TUR, kayitYaz, projeBilgisi, yedekOku, yedekYaz } from './lib/gunluk.js';
-import { aralikYaz, farkOzeti, IZ_ACIKLAMASI, KOC_KISI, karsilastir, markdownRapor, oranYaz, raporOlustur, tarihYaz } from './lib/rapor.js';
-import { istemOlustur, yanitOku } from './lib/claude.js';
+import { aralikYaz, farkOzeti, IZ_ACIKLAMASI, karneSatirlari, KOC_KISI, karsilastir, markdownRapor, oranYaz, raporOlustur, tarihYaz } from './lib/rapor.js';
+import { istemOlustur, yanitOku, YANIT_SINIRI } from './lib/claude.js';
 import { ornekProje } from './lib/ornek.js';
 import { farkYaz, OLCUTLER, puanGecerli, RUBRIK, rubrikGelisim } from './lib/rubrik.js';
 import { kocSorulari, taslakOlc } from './lib/koc.js';
 import { KOC_TALIMATI, kocIstemi, kocYanitiOku } from './lib/koc-claude.js';
 import { cevrimdisiTartisma, rolKaydet, rolSil, ROL_SINIRI, tartismaIstemi, tartismaKaydi,
   tartismaMarkdown, tartismaYanitiOku, varsayilanRoller, yanitsizItirazSayisi } from './lib/tartisma.js';
+
+import { ACIKLAMA_SINIRI, BENZERLIK_UYARISI, CEVAP_SINIRI, KAYNAK_SINIRI, SORU_TURLERI,
+  benzerlikOlc, kontrolKarti } from './lib/karne.js';
+import { karneIstemi, karneYanitiOku } from './lib/karne-claude.js';
 
 const $ = id => document.getElementById(id);
 function ekle(ebeveyn, etiket, metin) {
@@ -115,6 +119,7 @@ function projeSec(i) {
   $('yanit-form').reset();
   kocTaslagiGoster(undefined);
   tartismaTaslagiSec(undefined);
+  karneKaydiSec(undefined);
   claudeSonuclariniTemizle();
   goster();
 }
@@ -249,6 +254,8 @@ function raporGoster() {
       }
     }
   } else ekle(kapsayici, 'p', 'Henüz YZ etkileşimi yok.');
+  ekle(kapsayici, 'h3', 'YZ öğrenme karnesi');
+  karneOzetiGoster(kapsayici);
   ekle(kapsayici, 'h3', 'Kaynak notları');
   liste(kapsayici, rapor.kaynaklar, (li, k) => ekle(li, 'span', `${k.alanlar.kaynak} — ${k.alanlar.not}`));
 }
@@ -275,6 +282,7 @@ function goster() {
   raporGoster();
   kocGoster();
   tartismaGoster();
+  karneGoster();
 
   const secenekler = $('alinti-secim');
   secenekler.replaceChildren();
@@ -962,6 +970,189 @@ $('tartisma-kaydet').addEventListener('click', () => {
   goster();
   sakla('Tartışma geri bildirimi günlüğe eklendi.');
   $('tartisma-kayit-durum').textContent = $('durum').textContent;
+});
+
+const karneForm = $('karne-form');
+const karneAlanlari = karneForm.elements;
+karneAlanlari.aciklama.maxLength = ACIKLAMA_SINIRI;
+karneAlanlari.kaynak.maxLength = KAYNAK_SINIRI;
+$('karne-yanit').maxLength = YANIT_SINIRI;
+let karneKaydi;
+let karneSinav;
+let karneKopyalama = 0;
+
+function karneOzetiGoster(panel) {
+  liste(panel, karneSatirlari(rapor.karne), (li, satir) => { li.textContent = satir; });
+  if (rapor.karne.oneri) ekle(panel, 'p', rapor.karne.oneri);
+}
+
+function karneKaynakGoster() {
+  const kaynakGerekli = karneAlanlari.dogrulama.value === 'kaynak';
+  $('karne-kaynak').hidden = !kaynakGerekli;
+  karneAlanlari.kaynak.required = kaynakGerekli;
+}
+
+function karneBenzerlikGoster() {
+  const aciklama = karneAlanlari.aciklama.value;
+  const { yanit, alinti } = karneKaydi.alanlar;
+  const uyari = aciklama.trim() && benzerlikOlc(aciklama, yanit, alinti).uyari ? BENZERLIK_UYARISI : '';
+  if ($('karne-benzerlik').textContent !== uyari) $('karne-benzerlik').textContent = uyari;
+}
+
+function karneIstemiTemizle() {
+  karneKopyalama++;
+  $('karne-istem-kutu').hidden = true;
+  $('karne-istem').value = $('karne-istem-durum').textContent = '';
+}
+
+function karneSinaviGoster() {
+  const panel = $('karne-sinav');
+  panel.replaceChildren();
+  if (karneSinav?.sorular.length) {
+    ekle(panel, 'h3', 'Sorular ve cevapların');
+    const sorular = ekle(panel, 'ol');
+    for (const oge of karneSinav.sorular) {
+      const li = ekle(sorular, 'li');
+      ekle(li, 'p', SORU_TURLERI[oge.tur] + ' · ' + oge.neden).className = 'muted';
+      const alan = ekle(ekle(li, 'label', oge.soru), 'textarea');
+      alan.rows = 2;
+      alan.maxLength = CEVAP_SINIRI;
+      alan.value = oge.cevap;
+      alan.addEventListener('input', () => {
+        oge.cevap = alan.value;
+        $('karne-durum').textContent = '';
+      });
+    }
+  }
+  if (karneSinav?.eksikler.length) {
+    ekle(panel, 'h3', 'Gözden geçirilecek noktalar');
+    liste(panel, karneSinav.eksikler, (li, oge) => {
+      ekle(li, 'blockquote', oge.alinti).className = 'koc-alinti';
+      ekle(li, 'p', oge.aciklama);
+    });
+  }
+}
+
+function karneKaydiSec(kayit) {
+  karneKaydi = kayit;
+  karneForm.reset();
+  karneIstemiTemizle();
+  $('karne-yanit-form').reset();
+  $('karne-claude').open = Boolean(kayit?.karne?.sinav);
+  $('karne-etkilesim').open = false;
+  $('karne-yanit-durum').textContent = $('karne-durum').textContent = $('karne-benzerlik').textContent = '';
+  const metinler = $('karne-metinler');
+  metinler.replaceChildren();
+  const kart = kayit?.karne;
+  karneSinav = kart?.sinav && structuredClone(kart.sinav);
+  karneSinaviGoster();
+  for (const ad of ['aciklama', 'dogrulama', 'kaynak', 'ozDeger']) karneAlanlari[ad].value = kart?.[ad] ?? '';
+  karneKaynakGoster();
+  if (!kayit) return;
+  for (const [ad, etiket] of [['istek', 'İstek'], ['yanit', 'YZ yanıtı'], ['alinti', 'YZ çıktısı']]) {
+    if (!kayit.alanlar[ad]) continue;
+    ekle(metinler, 'dt', etiket);
+    ekle(metinler, 'dd', kayit.alanlar[ad]);
+  }
+  karneBenzerlikGoster();
+}
+
+function karneGoster() {
+  const secim = $('karne-kayit');
+  const kayitlar = proje().kayitlar;
+  const konum = rapor.yz.find(k => kayitlar[k.sira] === karneKaydi) ?? rapor.yz[0];
+  secim.replaceChildren();
+  rapor.yz.forEach((k, i) => {
+    const istek = k.alanlar.istek.trim();
+    secenek(secim, k.sira, `${i + 1}. ${istek.slice(0, 65)}${istek.length > 65 ? '…' : ''}`);
+  });
+  if (konum) secim.value = konum.sira;
+  $('karne-yok').hidden = Boolean(konum);
+  $('karne-alan').hidden = !konum;
+  const kayit = konum && kayitlar[konum.sira];
+  if (kayit !== karneKaydi) karneKaydiSec(kayit);
+  const panel = $('karne-ozet');
+  panel.replaceChildren();
+  if (konum) karneOzetiGoster(panel);
+}
+
+$('karne-kayit').addEventListener('change', olay => karneKaydiSec(proje().kayitlar[Number(olay.target.value)]));
+karneAlanlari.dogrulama.addEventListener('change', karneKaynakGoster);
+karneForm.addEventListener('input', () => { $('karne-durum').textContent = ''; });
+karneAlanlari.aciklama.addEventListener('input', () => {
+  karneBenzerlikGoster();
+  karneIstemiTemizle();
+  $('karne-yanit-form').reset();
+  if (karneSinav) {
+    karneSinav = undefined;
+    karneSinaviGoster();
+    $('karne-yanit-durum').textContent = 'Açıklaman değişti. Güncel açıklamayla yeni bir mini sınav hazırlayabilirsin.';
+  }
+});
+
+karneForm.addEventListener('submit', olay => {
+  olay.preventDefault();
+  try {
+    karneKaydi.karne = kontrolKarti({ ...Object.fromEntries(new FormData(karneForm)), sinav: karneSinav });
+    rapor = raporOlustur(proje());
+    raporGoster();
+    karneGoster();
+    sakla('Kontrol kartı kaydedildi.');
+    $('karne-durum').textContent = $('durum').textContent;
+  } catch (hata) {
+    $('karne-durum').textContent = hata.message;
+  }
+});
+
+$('karne-istem-sec').addEventListener('click', () => {
+  $('karne-istem').focus();
+  $('karne-istem').select();
+});
+$('karne-ac').addEventListener('click', async () => {
+  const istek = ++karneKopyalama;
+  const mesaj = $('karne-istem-durum');
+  let sonuc;
+  try {
+    sonuc = karneIstemi(karneKaydi.alanlar, karneAlanlari.aciklama.value);
+  } catch (hata) {
+    mesaj.textContent = hata.message;
+    karneAlanlari.aciklama.focus();
+    return;
+  }
+  const { istem, kirpildi } = sonuc;
+  const alan = $('karne-istem');
+  const kirpma = kirpildi ? ' İstek veya YZ yanıtı istem sınırına sığacak biçimde kısaltıldı.' : '';
+  alan.value = istem;
+  $('karne-istem-kutu').hidden = false;
+  try {
+    const kopyalama = navigator.clipboard?.writeText(istem);
+    window.open('https://claude.ai/new', '_blank', 'noopener');
+    if (!kopyalama) throw new Error('Pano kullanılamıyor.');
+    await kopyalama;
+    if (istek === karneKopyalama) mesaj.textContent = 'İstem kopyalandı. Claude’da yapıştır.' + kirpma;
+  } catch {
+    if (istek !== karneKopyalama) return;
+    mesaj.textContent = 'Panoya erişilemedi. İstemi elle kopyalayabilirsin.' + kirpma;
+    alan.focus();
+    alan.select();
+  }
+});
+$('karne-yanit-form').addEventListener('submit', olay => {
+  olay.preventDefault();
+  try {
+    const { sorular, eksikler, atilan } = karneYanitiOku($('karne-yanit').value, karneAlanlari.aciklama.value);
+    for (const soru of sorular) {
+      soru.cevap = karneSinav?.sorular.find(oge => oge.tur === soru.tur && oge.soru === soru.soru)?.cevap ?? '';
+    }
+    if (sorular.length || eksikler.length) {
+      karneSinav = { sorular, eksikler };
+      karneSinaviGoster();
+      $('karne-durum').textContent = '';
+    }
+    $('karne-yanit-durum').textContent = `${sorular.length} soru, ${eksikler.length} geri bildirim doğrulandı. ${atilan} geçersiz veya fazla öğe atıldı.`;
+  } catch (hata) {
+    $('karne-yanit-durum').textContent = hata.message;
+  }
 });
 
 kayitFormunuSifirla();

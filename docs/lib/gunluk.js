@@ -1,3 +1,4 @@
+import { kontrolKarti } from './karne.js';
 import { tarihGecerli } from './metin.js';
 import { OLCUTLER, puanGecerli } from './rubrik.js';
 
@@ -25,6 +26,11 @@ export function kayitYaz(tur, alanlar, eski, simdi = new Date().toISOString()) {
   const kayit = { tur, zaman: eski?.zaman ?? simdi, alanlar: Object.fromEntries(
     tanim.alanlar.map(([ad]) => [ad, alanlar[ad] ?? ''])
   ) };
+  if (tur === 'yz' && eski?.tur === 'yz' && eski.karne) {
+    const { sinav, ...kart } = eski.karne;
+    kayit.karne = ['istek', 'yanit', 'alinti'].every(ad => kayit.alanlar[ad] === eski.alanlar[ad])
+      ? eski.karne : kart;
+  }
   if (eski) kayit.duzenlendi = simdi < eski.zaman ? eski.zaman : simdi;
   return kayit;
 }
@@ -48,6 +54,7 @@ export function yedekOku(metin) {
         throw new Error('Kayıt zaman damgası veya alanları geçersiz.');
       }
       const sonuc = kayitYaz(kayit.tur, kayit.alanlar, null, kayit.zaman);
+      if (kayit.tur === 'yz' && kayit.karne !== undefined) sonuc.karne = kontrolKarti(kayit.karne);
       if (kayit.duzenlendi) sonuc.duzenlendi = kayit.duzenlendi;
       return sonuc;
     });

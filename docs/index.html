@@ -83,6 +83,76 @@
         </div>
       </section>
 
+      <section class="panel full" id="karne" aria-labelledby="karne-baslik">
+        <h2 id="karne-baslik">YZ öğrenme karnesi</h2>
+        <p>YZ’den aldığın yanıtı ne kadar anladığını ve nasıl doğruladığını gözden geçir.</p>
+        <p id="karne-yok">Kontrol kartı oluşturmak için bu projeye bir YZ etkileşimi ekle.</p>
+        <div id="karne-alan" hidden>
+          <label for="karne-kayit">YZ etkileşimi</label>
+          <select id="karne-kayit"></select>
+          <details id="karne-etkilesim">
+            <summary>İsteği ve YZ yanıtını göster</summary>
+            <dl id="karne-metinler"></dl>
+          </details>
+          <h3>Kontrol kartı</h3>
+          <form id="karne-form">
+            <label>Kendi cümlelerinle açıkla
+              <textarea name="aciklama" rows="3" required aria-describedby="karne-aciklama-ipucu"></textarea>
+            </label>
+            <p class="muted" id="karne-aciklama-ipucu">Ne anladığını en az bir cümleyle yaz.</p>
+            <p id="karne-benzerlik" role="status"></p>
+            <div class="karne-secimler">
+              <label>Doğrulama
+                <select name="dogrulama" required>
+                  <option value="">Seç</option>
+                  <option value="kaynak">Kaynağı kontrol ettim</option>
+                  <option value="ders">Ders notuyla karşılaştırdım</option>
+                  <option value="yok">Doğrulamadım</option>
+                </select>
+              </label>
+              <label>Bunu YZ olmadan yapabilir miyim?
+                <select name="ozDeger" required>
+                  <option value="">Seç</option>
+                  <option value="evet">Evet</option>
+                  <option value="kismen">Kısmen</option>
+                  <option value="hayir">Hayır</option>
+                </select>
+              </label>
+            </div>
+            <label id="karne-kaynak" hidden>Hangi kaynağı kontrol ettin?
+              <input name="kaynak">
+            </label>
+          </form>
+          <details id="karne-claude">
+            <summary>Claude ile mini sınav (isteğe bağlı)</summary>
+            <p>İstem seçili isteği, YZ yanıtını ve yazdığın açıklamayı içerir. Paylaşmak istersen istemi Claude’a yapıştır.</p>
+            <button id="karne-ac" type="button">Claude’da aç</button>
+            <div id="karne-istem-kutu" hidden>
+              <label for="karne-istem">Hazır istem</label>
+              <textarea id="karne-istem" rows="4" readonly></textarea>
+              <div class="actions">
+                <button id="karne-istem-sec" type="button">İstemin tamamını seç</button>
+                <a href="https://claude.ai/new" target="_blank" rel="noopener">Claude sekmesini aç</a>
+              </div>
+            </div>
+            <p id="karne-istem-durum" role="status"></p>
+            <form id="karne-yanit-form">
+              <label for="karne-yanit">Claude’un JSON yanıtını yapıştır</label>
+              <textarea id="karne-yanit" rows="4" required></textarea>
+              <button type="submit">Mini sınavı doğrula ve göster</button>
+            </form>
+            <p id="karne-yanit-durum" role="status"></p>
+            <div id="karne-sinav"></div>
+          </details>
+          <div class="actions">
+            <button type="submit" form="karne-form" class="primary">Kontrol kartını kaydet</button>
+          </div>
+          <p id="karne-durum" role="status"></p>
+          <h3>Proje özeti</h3>
+          <div id="karne-ozet"></div>
+        </div>
+      </section>
+
       <section class="panel full" id="surec" aria-labelledby="rapor-baslik">
         <div class="heading">
           <h2 id="rapor-baslik">Süreç raporu</h2>

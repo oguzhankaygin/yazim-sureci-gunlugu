@@ -1,6 +1,7 @@
+import { alintiEsleyici } from './metin.js';
 import { jsonAdaylari, taslakliIstem, YANIT_SINIRI } from './claude.js';
 import { kayitYaz } from './gunluk.js';
-import { alintiKatla, yazilmisCumleVar } from './koc-claude.js';
+import { yazilmisCumleVar } from './koc-claude.js';
 import { TARTISMA_KISI, tarihYaz } from './rapor.js';
 
 export const ROL_SINIRI = 6;
@@ -133,34 +134,6 @@ Yalnızca şu şemaya uygun JSON döndür:
 {"roller":[{"rol":"tanımlı rol adı","itirazlar":[{"itiraz":"itiraz","alinti":"taslaktan birebir alıntı","soru":"öğrenciye soru"}]}],"ozet":"moderatör özeti"}`, {
     konu, tez, roller: rolleriDogrula(roller)
   }, taslak);
-}
-
-const alintiBasi = /(?<![\p{L}\p{M}\p{N}_])/uy;
-const alintiSonu = /(?![\p{L}\p{M}\p{N}_])/uy;
-
-function alintiEsleyici(taslak) {
-  const kaynak = alintiKatla(taslak);
-  return (alinti, kisaltma = true) => {
-    const aranan = alintiKatla(alinti);
-    if (aranan.length > kaynak.length && !kisaltma) return false;
-    const parcalar = kisaltma ? aranan.split(/\.{3}|…/u).map(p => p.trim()).filter(Boolean) : [aranan];
-    if (parcalar.join('').length < 3) return false;
-    let bas = 0;
-    for (const parca of parcalar) {
-      for (;;) {
-        const i = kaynak.indexOf(parca, bas);
-        if (i < 0) return false;
-        alintiBasi.lastIndex = i;
-        alintiSonu.lastIndex = i + parca.length;
-        if (alintiBasi.test(kaynak) && alintiSonu.test(kaynak)) {
-          bas = i + parca.length;
-          break;
-        }
-        bas = i + 1;
-      }
-    }
-    return true;
-  };
 }
 
 export function tartismaYanitiOku(metin, taslak, roller) {

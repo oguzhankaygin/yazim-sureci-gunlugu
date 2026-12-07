@@ -30,7 +30,7 @@ test('örnek proje kronolojisi, YZ izi, kaynaklar ve Markdown tutarlı', () => {
   proje.kayitlar.reverse();
   const rapor = raporOlustur(proje);
   assert.equal(rapor.taslaklar.length, 3);
-  assert.equal(rapor.yz.length, 1);
+  assert.equal(rapor.yz.length, 2);
   assert.equal(rapor.yz[0].oran, 1);
   assert.equal(rapor.kaynaklar.length, 2);
   assert.ok(rapor.ilk < rapor.son);

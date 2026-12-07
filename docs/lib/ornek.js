@@ -12,11 +12,19 @@ export function ornekProje() {
     ['taslak', { metin: 'Bu çalışma mahalledeki iki otobüs durağının gölge durumunu karşılaştırıyor.\n\n' + alinti + ' Öğlen bir durak gölgedeydi.' }],
     ['kaynak', { kaynak: 'Kurgusal mahalle krokisi, 13 Mayıs 2026', not: 'Ağaç durağın batısında. Öğleden sonra da gözlem yapmak gerekebilir.' }],
     ['geribildirim', { kisi: 'Sınıf arkadaşım', metin: 'İki durakla sınırlı bir gözlem yaptığını sonuç bölümüne ekle.' }],
-    ['taslak', { metin: 'Bu çalışma mahalledeki iki otobüs durağının gölge durumunu karşılaştırıyor.\n\nÖğlen bir durağın bekleme alanı ağaç gölgesindeydi. İkinci durağın bekleme alanı güneş alıyordu. Bu iki gözlemden mahallenin tamamına ilişkin sonuç çıkarılamaz.' }]
+    ['taslak', { metin: 'Bu çalışma mahalledeki iki otobüs durağının gölge durumunu karşılaştırıyor.\n\nÖğlen bir durağın bekleme alanı ağaç gölgesindeydi. İkinci durağın bekleme alanı güneş alıyordu. Bu iki gözlemden mahallenin tamamına ilişkin sonuç çıkarılamaz.' }],
+    ['yz', { arac: 'Claude', istek: 'Bir gözlemden neden genelleme yapamayacağımı açıkla.',
+      yanit: 'Az sayıda duraktan elde edilen bulgular mahallenin tamamını temsil etmeyebilir.',
+      kullanim: 'Sonuç bölümündeki sınırı kontrol ettim.' }]
   ];
   const baslangic = Date.UTC(2026, 4, 12, 9);
   const kayitli = kayitlar.map(([tur, alanlar], i) =>
     kayitYaz(tur, alanlar, null, new Date(baslangic + i * 3_600_000 * 6).toISOString()));
+  kayitli[3].karne = { aciklama: alinti, dogrulama: 'yok', kaynak: '', ozDeger: 'kismen' };
+  kayitli[8].karne = {
+    aciklama: 'Sadece iki durağa baktığım için başka duraklarda gölgenin nasıl değiştiğini bilmiyorum.',
+    dogrulama: 'kaynak', kaynak: 'Kurgusal saha defteri, 12 Mayıs 2026', ozDeger: 'evet'
+  };
   return {
     baslik: 'Duraklarda gölge (kurgusal örnek)', ders: 'Kent ve Çevre', teslim: '2026-05-28',
     kayitlar: kayitli,

@@ -35,3 +35,38 @@ export function korunanOran(kaynak, taslaklar) {
   }
   return bulunan / toplam;
 }
+
+export const alintiKatla = metin => metin.replace(/\s+/gu, ' ').trim()
+  .replace(/[“”«»]/g, '"').replace(/[‘’]/g, "'").replace(/[‐‑‒–—−]/g, '-').toLocaleLowerCase('tr');
+
+export function alintiEsleyici(taslak) {
+  const kaynak = alintiKatla(taslak);
+  const onbellek = new Map();
+  return (alinti, kisaltma = true) => {
+    const aranan = alintiKatla(alinti);
+    if (aranan.length > kaynak.length && !kisaltma) return false;
+    const parcalar = kisaltma ? aranan.split(/\.{3}|…/u).map(p => p.trim()).filter(Boolean) : [aranan];
+    let toplam = 0;
+    for (const parca of parcalar) toplam += parca.length;
+    if (toplam < 3 || toplam > kaynak.length) return false;
+
+    let bas = 0;
+    for (const parca of parcalar) {
+      let arama = onbellek.get(parca);
+      if (!arama) {
+        const harfiyen = parca.replace(/[.*+?^$${}()|[\]\\]/g, '\\$&');
+        arama = { desen: new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${harfiyen}(?![\\p{L}\\p{M}\\p{N}_])`, 'gu'),
+          bas: Infinity, bulunan: -1 };
+        onbellek.set(parca, arama);
+      }
+      if (bas < arama.bas || (arama.bulunan >= 0 && bas > arama.bulunan)) {
+        arama.bas = bas;
+        arama.desen.lastIndex = bas;
+        arama.bulunan = arama.desen.exec(kaynak)?.index ?? -1;
+      }
+      if (arama.bulunan < 0) return false;
+      bas = arama.bulunan + parca.length;
+    }
+    return true;
+  };
+}

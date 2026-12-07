@@ -140,3 +140,17 @@ footer a { display: inline-block; margin-inline-end: 1rem; }
 .tartisma-rol li { margin-block: .85rem; }
 #tartisma-rol-listesi, #tartisma-istem-kutu, #tartisma-yanit-form { margin-top: .75rem; }
 #tartisma-istem-kutu .actions, #tartisma-yanit-form button { margin-top: .55rem; }
+
+#karne :is(details, .actions, #karne-kaynak, #karne-istem-kutu, #karne-yanit-form) { margin-top: .75rem; }
+#karne-yanit-form button { margin-top: .55rem; }
+#karne label select { display: block; margin-top: .25rem; }
+#karne-metinler dt { font-weight: 650; }
+#karne-metinler dd { margin: 0 0 .65rem; white-space: pre-wrap; }
+#karne-benzerlik { color: var(--removed-ink); }
+.karne-secimler {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: end;
+  gap: .65rem;
+}
+#karne-sinav ol { padding-inline-start: 1.4rem; }

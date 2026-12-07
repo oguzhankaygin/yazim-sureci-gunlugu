@@ -1,9 +1,9 @@
 const ON_EK = 'yazim-sureci-gunlugu-';
-const ONBELLEK = ON_EK + 'v6';
+const ONBELLEK = ON_EK + 'v7';
 const DOSYALAR = [
   './', './index.html', './style.css', './app.js', './sw.js', './.nojekyll',
   './lib/metin.js', './lib/fark.js', './lib/gunluk.js', './lib/rapor.js',
-  './lib/claude.js', './lib/ornek.js', './lib/rubrik.js', './lib/koc.js', './lib/koc-claude.js', './lib/tartisma.js',
+  './lib/claude.js', './lib/ornek.js', './lib/rubrik.js', './lib/koc.js', './lib/koc-claude.js', './lib/tartisma.js', './lib/karne.js', './lib/karne-claude.js',
   './manifest.webmanifest', './ikon.svg', './ikon-192.png', './ikon-512.png'
 ];
 
