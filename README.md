@@ -13,6 +13,17 @@ Telefonda tarayıcı menüsündeki **Ana ekrana ekle** (iPhone’da Paylaş → 
 3. **Claude’un yanıtını yapıştır.** Gelen JSON’u doğrulat ve süreç anlatısını incele. Geçersiz ISO tarihi veya günlükte birebir bulunmayan kanıt alıntısı içeren aşamalar atılır. Yanıt 100.000 karakterle sınırlıdır.
 4. **Sokratik yazma koçu.** Bir taslak seç, çevrimdışı sorularla metnini gözden geçir ve öz değerlendirmeni kaydet. İstersen aynı taslakla Claude’da koçluk sohbeti aç ve doğrulanan geri bildirimi günlüğüne ekle.
 
+## Ödev yönergesi
+
+1. Etkin projede **Ödev yönergesi** paneline Türkçe veya İngilizce yönergeyi yapıştır, UTF-8 kodlu bir `.txt` dosyası aç ya da kurgusal örneği yükle. **Gereksinimleri çıkar** ile en çok 100.000 karakteri incele. Her maddenin altındaki **Yönergedeki ifade** ayrıntısını açarak kaynağını gör. Maddeleri işaretleyebilir, silebilir veya elle ekleyebilirsin. Metni değiştirirsen gereksinimleri yeniden çıkar.
+2. **Ara hedefler**, projenin teslim tarihine göre hazırlanır. Yönergede farklı bir tarih bulunursa panelde uyarı görünür. Plan, süre elverdiğinde teslimi bir gün öncesine koyar. **Takvimi indir (.ics)** ile hedefleri takvim uygulamana tüm gün etkinlikleri olarak aktar.
+3. Günlüğe taslağını kaydet ve **Son taslağı kontrol et** düğmesini kullan. İstersen ayrı bir başlıkla başlayan kaynakça bölümünü sözcük sayımından çıkar. Kaynak sayısı, metin içi atıflardan ve kaynakça satırlarından yaklaşık olarak hesaplanır. Sonuçları asıl yönergeyle karşılaştır.
+4. İstersen **Claude’da aç** ile ek gereksinim arayan istemi kopyala. İstemde yalnızca yönergenin en çok 60.000 karakterlik isteme sığan başlangıcı paylaşılır. Claude’dan gelen JSON’u geri yapıştırdığında yönergeyle eşleşen alıntıları olan maddeler **Claude önerisi** etiketiyle listeye eklenir.
+
+Yönerge metni, liste ve işaretler projeye bağlıdır. Tarayıcıda kalıcı saklama izne bağlıdır. JSON yedeği yönergeyi içerir ve eski yedekler açılmaya devam eder. Süreç raporu, liste varsa toplam ve işaretli madde sayısını gösterir.
+
+Çözümleyici yaygın ifade kalıplarını tanır. Belirsiz gereksinimleri ve yılı yazılmamış teslim tarihlerini elle doğrula. Düz metinden sayfa düzeni, dosya biçimi, atıf stiline uygunluk veya kaynakların akademik niteliği doğrulanamaz. Bölüm denetimi, ayrı satırdaki başlıkları arar.
+
 ## YZ öğrenme karnesi
 
 1. Bir **YZ etkileşimi** kaydet ve **YZ öğrenme karnesi** bölümünden seç. Çevrimdışı kontrol kartında ne anladığını en az bir cümleyle açıkla, yanıtı nasıl doğruladığını ve aynı işi YZ olmadan yapıp yapamayacağını belirt. Kaynağı kontrol ettiysen adını veya bağlantısını yaz. **Kontrol kartını kaydet** ile yanıtlarını YZ etkileşiminin yanında sakla. Örnek günlükte iki YZ etkileşimi ve bir benzerlik uyarısı hazır gelir.

@@ -8,3 +8,4 @@ import './koc.test.js';
 import './rubrik.test.js';
 import './tartisma.test.js';
 import './karne.test.js';
+import './yonerge.test.js';

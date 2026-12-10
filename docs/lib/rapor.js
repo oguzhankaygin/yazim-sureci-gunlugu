@@ -81,11 +81,17 @@ export function karneSatirlari(karne) {
   ];
 }
 
+export function yonergeOzeti(proje) {
+  const maddeler = proje.yonerge?.gereksinimler ?? [];
+  if (maddeler.length) return `${maddeler.length} gereksinim, ${maddeler.filter(m => m.isaretli).length} işaretli.`;
+}
+
 export function markdownRapor(proje, rapor) {
   const guvenli = metin => metin.trim().replace(/\s+/g, ' ')
     .replace(/[\\`*_{}\[\]()#+.!~&<>\-]/g, '\\$&');
   const hucre = metin => guvenli(metin).replace(/\|/g, '\\|');
   const liste = (liste, yaz) => liste.length ? liste.map(yaz).join('\n') : 'Henüz kayıt yok.';
+  const yonerge = yonergeOzeti(proje);
   const gelisim = rubrikGelisim(rapor.taslaklar, proje.rubrik);
   const rubrik = gelisim ? [
     '## Rubrik gelişimi',
@@ -101,6 +107,7 @@ export function markdownRapor(proje, rapor) {
     '## Sözcük sayısı gelişimi',
     liste(rapor.taslaklar, t => `- Taslak ${t.no} (${tarihYaz(t.zaman)}): ${t.sozcuk} sözcük`),
     ...rubrik,
+    ...(yonerge ? ['## Yönerge kontrolü', yonerge] : []),
     ...[
       ['Sokratik koç geri bildirimleri', rapor.kocGeribildirimleri],
       ['Tartışma masası geri bildirimleri', rapor.tartismaGeribildirimleri]

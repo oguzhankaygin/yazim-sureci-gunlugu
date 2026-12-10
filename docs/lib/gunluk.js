@@ -1,4 +1,5 @@
 import { kontrolKarti } from './karne.js';
+import { yonergeKaydiOku } from './yonerge.js';
 import { tarihGecerli } from './metin.js';
 import { OLCUTLER, puanGecerli } from './rubrik.js';
 
@@ -63,7 +64,8 @@ export function yedekOku(metin) {
       taslakZamanlari.has(zaman) && puanlar && damga(puanlar.zaman)
       && OLCUTLER.every(ad => puanGecerli(puanlar[ad]))
       && Object.keys(puanlar).length === OLCUTLER.length + 1));
-    return { ...bilgiler, kayitlar, rubrik };
+    return { ...bilgiler, kayitlar, rubrik,
+      ...(proje.yonerge !== undefined && { yonerge: yonergeKaydiOku(proje.yonerge) }) };
   });
 }
 

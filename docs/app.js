@@ -1,5 +1,5 @@
 import { TUR, kayitYaz, projeBilgisi, yedekOku, yedekYaz } from './lib/gunluk.js';
-import { aralikYaz, farkOzeti, IZ_ACIKLAMASI, karneSatirlari, KOC_KISI, karsilastir, markdownRapor, oranYaz, raporOlustur, tarihYaz } from './lib/rapor.js';
+import { aralikYaz, farkOzeti, IZ_ACIKLAMASI, karneSatirlari, KOC_KISI, karsilastir, markdownRapor, oranYaz, raporOlustur, tarihYaz, yonergeOzeti } from './lib/rapor.js';
 import { istemOlustur, yanitOku, YANIT_SINIRI } from './lib/claude.js';
 import { ornekProje } from './lib/ornek.js';
 import { farkYaz, OLCUTLER, puanGecerli, RUBRIK, rubrikGelisim } from './lib/rubrik.js';
@@ -11,6 +11,10 @@ import { cevrimdisiTartisma, rolKaydet, rolSil, ROL_SINIRI, tartismaIstemi, tart
 import { ACIKLAMA_SINIRI, BENZERLIK_UYARISI, CEVAP_SINIRI, KAYNAK_SINIRI, SORU_TURLERI,
   benzerlikOlc, kontrolKarti } from './lib/karne.js';
 import { karneIstemi, karneYanitiOku } from './lib/karne-claude.js';
+
+import { araHedefIcs, araHedefler, teslimOncesiKontrol, yonergeBirlestir, yonergeCozumle,
+  yonergeListeyiYenile, yonergeUyarilari, YONERGE_SINIRI, YONERGE_TURLERI } from './lib/yonerge.js';
+import { yonergeIstemi, yonergeYanitiOku } from './lib/yonerge-claude.js';
 
 const $ = id => document.getElementById(id);
 function ekle(ebeveyn, etiket, metin) {
@@ -121,6 +125,7 @@ function projeSec(i) {
   tartismaTaslagiSec(undefined);
   karneKaydiSec(undefined);
   claudeSonuclariniTemizle();
+  yonergeTemizle();
   goster();
 }
 
@@ -203,6 +208,11 @@ function raporGoster() {
   ekle(kapsayici, 'h3', proje().baslik);
   ekle(kapsayici, 'p', `${proje().ders} · Teslim ${proje().teslim}`);
   ekle(kapsayici, 'p', `${rapor.taslaklar.length} taslak · Yazım aralığı ${aralikYaz(rapor)}`);
+  const yonerge = yonergeOzeti(proje());
+  if (yonerge) {
+    ekle(kapsayici, 'h3', 'Yönerge kontrolü');
+    ekle(kapsayici, 'p', yonerge);
+  }
   ekle(kapsayici, 'h3', 'Kronoloji');
   liste(kapsayici, rapor.kronoloji, (li, k) => {
     zaman(li, k.zaman);
@@ -283,6 +293,8 @@ function goster() {
   kocGoster();
   tartismaGoster();
   karneGoster();
+  yonergeGoster();
+  yonergeKontrolTemizle();
 
   const secenekler = $('alinti-secim');
   secenekler.replaceChildren();
@@ -1152,6 +1164,247 @@ $('karne-yanit-form').addEventListener('submit', olay => {
     $('karne-yanit-durum').textContent = `${sorular.length} soru, ${eksikler.length} geri bildirim doğrulandı. ${atilan} geçersiz veya fazla öğe atıldı.`;
   } catch (hata) {
     $('karne-yanit-durum').textContent = hata.message;
+  }
+});
+
+const YONERGE_ORNEK = `Mahalle parklarında su tasarrufu için bir gözlem raporu hazırla. Çalışma bireysel yapılmalıdır.
+Rapor 1500 kelime (±%10, kaynakça hariç) olmalı. En az 5 akademik kaynak kullan ve APA 7 ile atıf yap.
+Giriş, Yöntem, Bulgular ve Tartışma bölümlerini içermeli.
+Times New Roman 12 punto, 1,5 satır aralığı ve 2,5 cm kenar boşluğu kullan.
+Raporu PDF olarak Moodle üzerinden teslim et. Dosya adı: Soyad_ParkRaporu.pdf
+Son teslim: 20 Aralık 2027 saat 17:00.
+Yapay zekâ kullanırsan hangi aşamada kullandığını belirtmelisin.`;
+
+const yonergeVerisi = () => proje().yonerge ?? { metin: '', gereksinimler: [], kaynakcaHaric: false };
+const yonergeDurum = metin => { $('yonerge-durum').textContent = metin; };
+
+function yonergeKontrolTemizle() {
+  $('yonerge-sonuc').replaceChildren();
+  $('yonerge-kontrol-durum').textContent = '';
+}
+
+function yonergeClaudeTemizle() {
+  $('yonerge-istem-kutu').hidden = true;
+  $('yonerge-istem').value = '';
+  $('yonerge-claude-durum').textContent = '';
+  $('yonerge-yanit').value = '';
+  $('yonerge-yanit-durum').textContent = '';
+}
+
+function yonergeTemizle() {
+  $('yonerge-form').reset();
+  $('yonerge-madde-form').reset();
+  yonergeDurum('');
+  yonergeClaudeTemizle();
+  yonergeKontrolTemizle();
+}
+
+function yonergePlani(gereksinimler) {
+  const tarih = new Date();
+  const bugun = [tarih.getFullYear(), tarih.getMonth() + 1, tarih.getDate()]
+    .map((parca, i) => String(parca).padStart(i === 0 ? 4 : 2, '0')).join('-');
+  return araHedefler(proje().teslim, bugun, gereksinimler);
+}
+
+function yonergeGoster() {
+  const { metin, gereksinimler, kaynakcaHaric, guncelDegil } = yonergeVerisi();
+  $('yonerge-metin').value = metin;
+  $('yonerge-kaynakca').checked = kaynakcaHaric;
+  const panel = $('yonerge-liste');
+  panel.replaceChildren();
+  if (!gereksinimler.length) ekle(panel, 'p', 'Yönergeden gereksinimleri çıkar veya kendi kontrol maddeni ekle.');
+  else liste(panel, gereksinimler, (li, madde) => {
+    const label = ekle(li, 'label');
+    label.className = 'check';
+    const kutu = ekle(label, 'input');
+    kutu.type = 'checkbox';
+    kutu.checked = madde.isaretli === true;
+    const metinAlani = ekle(label, 'span');
+    ekle(metinAlani, 'span', YONERGE_TURLERI[madde.tur]).className = 'koc-rozet';
+    ekle(metinAlani, 'span', madde.metin);
+    if (madde.koken === 'claude') ekle(metinAlani, 'span', ' · Claude önerisi');
+    kutu.addEventListener('change', () => {
+      madde.isaretli = kutu.checked;
+      raporGoster();
+      sakla('Yönerge işareti güncellendi.');
+    });
+    if (madde.kaynakCumle) {
+      const kaynak = ekle(li, 'details');
+      ekle(kaynak, 'summary', 'Yönergedeki ifade');
+      ekle(kaynak, 'p', madde.kaynakCumle);
+    }
+    const sil = ekle(li, 'button', 'Sil');
+    sil.type = 'button';
+    sil.setAttribute('aria-label', 'Maddeyi sil · ' + madde.metin);
+    sil.addEventListener('click', () => {
+      const sira = Array.from(li.parentElement.children).indexOf(li);
+      yonergeMaddeleriKaydet(gereksinimler.filter(g => g.id !== madde.id), 'Madde silindi.');
+      const kalanlar = panel.querySelectorAll('input');
+      (kalanlar[Math.min(sira, kalanlar.length - 1)] ??
+        $('yonerge-madde')).focus();
+    });
+  });
+  const uyarilar = yonergeUyarilari(gereksinimler, proje().teslim);
+  if (guncelDegil) uyarilar.unshift('Yönerge metni değişti. Listeyi güncellemek için gereksinimleri yeniden çıkar.');
+  $('yonerge-uyarilar').textContent = uyarilar.join(' ');
+  $('yonerge-yz').hidden = !gereksinimler.some(m => m.tur === 'yz-kurali');
+  const plan = yonergePlani(gereksinimler);
+  $('yonerge-hedefler').replaceChildren();
+  for (const hedef of plan.hedefler) {
+    const satir = ekle($('yonerge-hedefler'), 'li');
+    ekle(satir, 'time', hedef.tarih).dateTime = hedef.tarih;
+    ekle(satir, 'span', ' · ' + hedef.metin);
+  }
+  $('yonerge-plan-durum').textContent = plan.uyarilar.join(' ');
+  $('yonerge-ics').disabled = !plan.hedefler.length;
+}
+
+function yonergeMaddeleriKaydet(gereksinimler, mesaj) {
+  proje().yonerge = { ...yonergeVerisi(), gereksinimler };
+  yonergeGoster();
+  yonergeKontrolTemizle();
+  raporGoster();
+  yonergeDurum(mesaj);
+  sakla(mesaj);
+}
+
+function yonergeMetniYaz(metin) {
+  const veri = yonergeVerisi();
+  if (veri.metin === metin) return;
+  const guncelDegil = veri.gereksinimler.some(m => m.koken !== 'elle');
+  proje().yonerge = { ...veri, metin, guncelDegil };
+  yonergeClaudeTemizle();
+  yonergeKontrolTemizle();
+  yonergeDurum('Güncel metni listeye yansıtmak için gereksinimleri çıkar.');
+}
+
+$('yonerge-metin').addEventListener('input', olay => yonergeMetniYaz(olay.target.value));
+$('yonerge-metin').addEventListener('change', () => sakla('Yönerge metni güncellendi.'));
+$('yonerge-ornek').addEventListener('click', () => {
+  $('yonerge-metin').value = YONERGE_ORNEK;
+  yonergeMetniYaz(YONERGE_ORNEK);
+  sakla('Örnek yönerge yüklendi.');
+  $('yonerge-metin').focus();
+});
+$('yonerge-dosya').addEventListener('change', async olay => {
+  const alan = olay.target;
+  const dosya = alan.files[0];
+  alan.value = '';
+  if (!dosya) return;
+  const etkinProje = proje();
+  const oncekiMetin = yonergeVerisi().metin;
+  try {
+    if (!/\.txt$/iu.test(dosya.name) || dosya.size > YONERGE_SINIRI * 4 + 3) {
+      throw new Error('En çok 100.000 karakterlik bir .txt dosyası seç.');
+    }
+    const metin = await dosya.text();
+    if (proje() !== etkinProje || yonergeVerisi().metin !== oncekiMetin) return;
+    if (metin.length > YONERGE_SINIRI) throw new Error('Metin dosyası 100.000 karakteri aşıyor.');
+    $('yonerge-metin').value = metin;
+    yonergeMetniYaz(metin);
+    sakla('Yönerge dosyadan yüklendi.');
+    $('yonerge-metin').focus();
+  } catch (hata) {
+    if (proje() === etkinProje) yonergeDurum(hata.message);
+  }
+});
+
+$('yonerge-form').addEventListener('submit', olay => {
+  olay.preventDefault();
+  const metin = $('yonerge-metin').value;
+  if (!metin.trim() && !yonergeVerisi().guncelDegil) {
+    yonergeDurum('Önce ödev yönergesini yaz veya bir metin dosyası aç.');
+    return;
+  }
+  yonergeMetniYaz(metin);
+  const { gereksinimler } = yonergeCozumle(metin, proje().teslim);
+  const veri = yonergeVerisi();
+  const oncekiler = veri.guncelDegil ? veri.gereksinimler.filter(m => m.koken !== 'claude') : veri.gereksinimler;
+  const maddeler = yonergeListeyiYenile(oncekiler, gereksinimler);
+  delete veri.guncelDegil;
+  yonergeMaddeleriKaydet(maddeler, `Yönergeden ${gereksinimler.length} gereksinim çıkarıldı.`);
+});
+$('yonerge-madde-form').addEventListener('submit', olay => {
+  olay.preventDefault();
+  const metin = $('yonerge-madde').value.trim();
+  if (!metin) {
+    yonergeDurum('Önce kontrol maddesini yaz.');
+    return;
+  }
+  const { gereksinimler } = yonergeVerisi();
+  const maddeler = yonergeBirlestir(gereksinimler, [{ tur: 'diger', metin, kaynakCumle: '', koken: 'elle' }]);
+  yonergeMaddeleriKaydet(maddeler, maddeler.length > gereksinimler.length ? 'Madde eklendi.' : 'Bu madde zaten listede.');
+  olay.target.reset();
+});
+$('yonerge-kaynakca').addEventListener('change', olay => {
+  proje().yonerge = { ...yonergeVerisi(), kaynakcaHaric: olay.target.checked };
+  yonergeKontrolTemizle();
+  sakla('Sözcük sayımı tercihi güncellendi.');
+});
+$('yonerge-ics').addEventListener('click', () => {
+  const { hedefler } = yonergePlani(yonergeVerisi().gereksinimler);
+  if (!hedefler.length) return;
+  indir('ara-hedefler.ics', 'text/calendar;charset=utf-8', araHedefIcs(hedefler, proje().baslik));
+});
+$('yonerge-kontrol').addEventListener('click', () => {
+  yonergeKontrolTemizle();
+  const taslak = rapor.taslaklar.at(-1);
+  if (!taslak) {
+    $('yonerge-kontrol-durum').textContent = 'Denetlemek için günlüğe önce bir taslak kaydı ekle.';
+    return;
+  }
+  const { gereksinimler, kaynakcaHaric, guncelDegil } = yonergeVerisi();
+  if (guncelDegil) {
+    $('yonerge-kontrol-durum').textContent = 'Taslağı denetlemeden önce güncel yönergeden gereksinimleri çıkar.';
+    return;
+  }
+  if (!gereksinimler.length) {
+    $('yonerge-kontrol-durum').textContent = 'Önce yönergeden gereksinimleri çıkar veya kontrol maddesi ekle.';
+    return;
+  }
+  const etiketler = { gecti: 'Geçti', kaldi: 'Kaldı', elle: 'Elle kontrol' };
+  const sonuc = teslimOncesiKontrol(gereksinimler, taslak.alanlar.metin, { kaynakcaHaric });
+  $('yonerge-kontrol-durum').textContent = `Taslak ${taslak.no} kontrol edildi.`;
+  kocTablosu($('yonerge-sonuc'), ['Gereksinim', 'Sonuç', 'Açıklama'],
+    sonuc.map(({ sonuc, aciklama }, i) => [gereksinimler[i].metin, etiketler[sonuc], aciklama]), 'Teslim öncesi kontrol');
+});
+$('yonerge-claude').addEventListener('click', async () => {
+  const metin = yonergeVerisi().metin;
+  if (!metin.trim()) {
+    $('yonerge-claude-durum').textContent = 'Önce ödev yönergesini ekle.';
+    return;
+  }
+  const { istem, kirpildi } = yonergeIstemi(metin);
+  const alan = $('yonerge-istem');
+  const etkinProje = proje();
+  const uyari = kirpildi ? ' İsteme yönergenin yalnızca başlangıcı sığdı.' : '';
+  alan.value = istem;
+  $('yonerge-istem-kutu').hidden = false;
+  window.open('https://claude.ai/new', '_blank', 'noopener');
+  try {
+    await navigator.clipboard.writeText(istem);
+    if (proje() !== etkinProje || alan.value !== istem) return;
+    $('yonerge-claude-durum').textContent = 'İstem panoya kopyalandı. Claude açılmazsa sohbet bağlantısını kullan.' + uyari;
+  } catch {
+    if (proje() !== etkinProje || alan.value !== istem) return;
+    $('yonerge-claude-durum').textContent = 'Panoya erişilemedi. Seçili istemi elle kopyalayabilirsin.' + uyari;
+    alan.focus();
+    alan.select();
+  }
+});
+$('yonerge-yanit-form').addEventListener('submit', olay => {
+  olay.preventDefault();
+  try {
+    const { metin, gereksinimler, guncelDegil } = yonergeVerisi();
+    if (guncelDegil) throw new Error('Önerileri eklemeden önce güncel yönergeden gereksinimleri çıkar.');
+    const yanit = yonergeYanitiOku($('yonerge-yanit').value, metin);
+    const maddeler = yonergeBirlestir(gereksinimler, yanit.gereksinimler);
+    const eklenen = maddeler.length - gereksinimler.length;
+    const mesaj = `${eklenen} Claude önerisi eklendi. ${yanit.atilan} geçersiz veya fazla öğe, ${yanit.gereksinimler.length - eklenen} tekrar atlandı.`;
+    yonergeMaddeleriKaydet(maddeler, mesaj);
+    $('yonerge-yanit-durum').textContent = mesaj;
+  } catch (hata) {
+    $('yonerge-yanit-durum').textContent = hata.message;
   }
 });
 

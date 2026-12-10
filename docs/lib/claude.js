@@ -60,10 +60,10 @@ export function istemOlustur(proje, rapor, secilenler) {
   return { istem: ON + govde + kayitlar.join(',') + ']}' + SON, kirpildi };
 }
 
-export function taslakliIstem(talimat, veri, taslak) {
+export function taslakliIstem(talimat, veri, taslak, alan = 'taslak') {
   const on = talimat + '\n\n<veri>\n';
   const son = '\n</veri>';
-  const govde = veriJson({ ...veri, taslak: '' }).slice(0, -2);
+  const govde = veriJson({ ...veri, [alan]: '' }).slice(0, -2);
   const kapasite = ISTEM_SINIRI - on.length - govde.length - son.length - 2;
   let alt = 0;
   let ust = Math.min(taslak.length, kapasite);
@@ -76,12 +76,13 @@ export function taslakliIstem(talimat, veri, taslak) {
   return { istem: on + govde + veriJson(taslak.slice(0, alt)).slice(1) + '}' + son, kirpildi: alt < taslak.length };
 }
 
-export function* jsonAdaylari(metin) {
+export function* jsonAdaylari(metin, zorunluDizi) {
   if (!metin.includes('{')) return;
   // Her konumdan sonraki eşleşmemiş kapanışı sağdan sola hesapla.
   // Dengeli nesneler ve dizgiler tek adımda geçilir. 0, kapanış yok demektir.
   const kapanis = new Uint32Array(metin.length + 1);
   const kacisli = new Uint8Array(metin.length);
+  const tirnakSonlari = zorunluDizi === undefined ? null : new Uint32Array(metin.length);
   let kacis = false;
   for (let i = 0; i < metin.length; i++) {
     if (metin[i] === '"') kacisli[i] = kacis;
@@ -93,17 +94,54 @@ export function* jsonAdaylari(metin) {
       case '}': kapanis[i] = i + 1; break;
       case '{': kapanis[i] = kapanis[i + 1] ? kapanis[kapanis[i + 1]] : 0; break;
       case '"':
+        if (tirnakSonlari) tirnakSonlari[i] = tirnakSonu;
         kapanis[i] = tirnakSonu ? kapanis[tirnakSonu] : 0;
         if (!kacisli[i]) tirnakSonu = i + 1;
         break;
       default: kapanis[i] = kapanis[i + 1];
     }
   }
+  const anahtar = zorunluDizi === undefined ? '' : JSON.stringify(zorunluDizi);
+  const kokDizisiVar = (bas, son) => {
+    // Aday içindeki alt nesneleri atla. Derin bir sarmalayıcıyı tekrar tekrar JSON.parse etme.
+    let diziDerinligi = 0;
+    let diziVar = false;
+    for (let i = bas + 1; i < son - 1; i++) {
+      if (metin[i] === '{') {
+        const bitis = kapanis[i + 1];
+        if (!bitis || bitis >= son) return false;
+        i = bitis - 1;
+      } else if (metin[i] === '"') {
+        const bitis = tirnakSonlari[i];
+        if (!bitis || bitis >= son) return false;
+        if (!diziDerinligi && bitis - i <= anahtar.length * 6) {
+          const yazim = metin.slice(i, bitis);
+          let eslesti = yazim === anahtar;
+          if (!eslesti && yazim.includes('\\')) {
+            try { eslesti = JSON.parse(yazim) === zorunluDizi; } catch { /* Geçersiz dizgi. */ }
+          }
+          if (eslesti) {
+            let ardindan = bitis;
+            while (/\s/u.test(metin[ardindan] ?? '')) ardindan++;
+            if (metin[ardindan] === ':') {
+              ardindan++;
+              while (/\s/u.test(metin[ardindan] ?? '')) ardindan++;
+              diziVar = metin[ardindan] === '[';
+            }
+          }
+        }
+        i = bitis - 1;
+      } else if (metin[i] === '[') diziDerinligi++;
+      else if (metin[i] === ']') diziDerinligi--;
+    }
+    return diziVar;
+  };
+
   let denenen = 0;
   for (let bas = metin.indexOf('{'); bas >= 0 && denenen < 200; bas = metin.indexOf('{', bas + 1)) {
     denenen++;
     const son = kapanis[bas + 1];
-    if (son) yield metin.slice(bas, son);
+    if (son && (!tirnakSonlari || kokDizisiVar(bas, son))) yield metin.slice(bas, son);
   }
 }
 

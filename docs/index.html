@@ -83,6 +83,62 @@
         </div>
       </section>
 
+      <section class="panel full" id="yonerge" aria-labelledby="yonerge-baslik">
+        <h2 id="yonerge-baslik">Ödev yönergesi</h2>
+        <form id="yonerge-form">
+          <label for="yonerge-metin">Ödev yönergesi metni</label>
+          <textarea id="yonerge-metin" rows="6" maxlength="100000"></textarea>
+          <label for="yonerge-dosya">Metin dosyasından aç (.txt)</label>
+          <input id="yonerge-dosya" type="file" accept=".txt,text/plain">
+          <div class="actions">
+            <button type="submit" class="primary">Gereksinimleri çıkar</button>
+            <button id="yonerge-ornek" type="button">Örnek yönergeyi yükle</button>
+          </div>
+        </form>
+        <p id="yonerge-durum" role="status"></p>
+
+        <h3>Gereksinim listesi</h3>
+        <div id="yonerge-liste"></div>
+        <form id="yonerge-madde-form">
+          <label for="yonerge-madde">Elle eklenecek kontrol maddesi</label>
+          <input id="yonerge-madde" maxlength="500" required>
+          <button type="submit">Madde ekle</button>
+        </form>
+        <p id="yonerge-uyarilar" role="status"></p>
+        <p id="yonerge-yz" hidden><a href="https://oguzhankaygin.github.io/ders-yz-rehberi/">Dersin YZ kuralları ve beyan rehberi</a></p>
+
+        <details>
+          <summary>Claude ile ek gereksinim ara (isteğe bağlı)</summary>
+          <p>Hazır istem yalnızca yönerge metnini içerir. İstemi Claude’a kendin yapıştırabilirsin.</p>
+          <div class="actions">
+            <button type="button" id="yonerge-claude">Claude’da aç</button>
+            <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude sohbeti</a>
+          </div>
+          <div id="yonerge-istem-kutu" hidden>
+            <label for="yonerge-istem">Kopyalanabilir istem</label>
+            <textarea id="yonerge-istem" rows="5" readonly></textarea>
+          </div>
+          <p id="yonerge-claude-durum" role="status"></p>
+          <form id="yonerge-yanit-form">
+            <label for="yonerge-yanit">Claude’un JSON yanıtı</label>
+            <textarea id="yonerge-yanit" rows="4" maxlength="100000" required></textarea>
+            <button type="submit">Önerileri listeye ekle</button>
+          </form>
+          <p id="yonerge-yanit-durum" role="status"></p>
+        </details>
+
+        <h3>Ara hedefler</h3>
+        <p id="yonerge-plan-durum" role="status"></p>
+        <ol id="yonerge-hedefler"></ol>
+        <button type="button" id="yonerge-ics">Takvimi indir (.ics)</button>
+
+        <h3>Teslim öncesi kontrol</h3>
+        <label class="check"><input type="checkbox" id="yonerge-kaynakca"> Sözcük sayımına kaynakçayı katma</label>
+        <button type="button" id="yonerge-kontrol">Son taslağı kontrol et</button>
+        <p id="yonerge-kontrol-durum" role="status"></p>
+        <div id="yonerge-sonuc"></div>
+      </section>
+
       <section class="panel full" id="karne" aria-labelledby="karne-baslik">
         <h2 id="karne-baslik">YZ öğrenme karnesi</h2>
         <p>YZ’den aldığın yanıtı ne kadar anladığını ve nasıl doğruladığını gözden geçir.</p>

@@ -154,3 +154,11 @@ footer a { display: inline-block; margin-inline-end: 1rem; }
   gap: .65rem;
 }
 #karne-sinav ol { padding-inline-start: 1.4rem; }
+
+#yonerge form > :is(label, input, button), #yonerge .actions { margin-top: .65rem; }
+#yonerge .check { min-height: 24px; margin-block: .45rem; }
+#yonerge-liste :is(ul, details) { margin-block: .4rem; }
+#yonerge-liste li { margin-block: .65rem; }
+#yonerge-liste .koc-rozet { margin-inline-end: .35rem; }
+#yonerge-sonuc { margin-top: .65rem; }
+#yonerge-sonuc .koc-tablosu th:nth-child(2) { width: 22%; }

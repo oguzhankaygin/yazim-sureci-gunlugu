@@ -23,7 +23,7 @@ function kur(okuma) {
   const acilanlar = [];
   const caches = {
     open: ad => { acilanlar.push(ad); return Promise.resolve(onbellek); },
-    keys: async () => ['yazim-sureci-gunlugu-v7', 'yazim-sureci-gunlugu-v6', 'yazim-sureci-gunlugu-v5', 'yazim-sureci-gunlugu-v4', 'yazim-sureci-gunlugu-v2', 'yazim-sureci-gunlugu-v0', 'diger'],
+    keys: async () => ['yazim-sureci-gunlugu-v8', 'yazim-sureci-gunlugu-v7', 'yazim-sureci-gunlugu-v6', 'yazim-sureci-gunlugu-v5', 'yazim-sureci-gunlugu-v4', 'yazim-sureci-gunlugu-v2', 'yazim-sureci-gunlugu-v0', 'diger'],
     delete: ad => silinenler.push(ad)
   };
   const self = { addEventListener: (ad, fn) => olaylar.set(ad, fn),
@@ -41,15 +41,15 @@ function kur(okuma) {
 test('install listesinde tüm site dosyaları bulunur, activate yalnız eski site önbelleğini siler', async () => {
   const sw = kur();
   await sw.tetikle('install');
-  assert.deepEqual(sw.acilanlar, ['yazim-sureci-gunlugu-v7']);
+  assert.deepEqual(sw.acilanlar, ['yazim-sureci-gunlugu-v8']);
   const beklenen = ['./', './index.html', './style.css', './app.js', './sw.js', './.nojekyll',
     './lib/metin.js', './lib/fark.js', './lib/gunluk.js', './lib/rapor.js', './lib/claude.js', './lib/ornek.js',
-    './lib/rubrik.js', './lib/koc.js', './lib/koc-claude.js', './lib/tartisma.js', './lib/karne.js', './lib/karne-claude.js',
+    './lib/rubrik.js', './lib/koc.js', './lib/koc-claude.js', './lib/tartisma.js', './lib/karne.js', './lib/karne-claude.js', './lib/yonerge.js', './lib/yonerge-claude.js',
     './manifest.webmanifest', './ikon.svg', './ikon-192.png', './ikon-512.png'];
   assert.deepEqual(sw.eklenenler.sort(), beklenen.sort());
   for (const dosya of sw.eklenenler) assert.ok(existsSync(new URL(dosya, site)), dosya);
   await sw.tetikle('activate');
-  assert.deepEqual(sw.silinenler, ['yazim-sureci-gunlugu-v6', 'yazim-sureci-gunlugu-v5', 'yazim-sureci-gunlugu-v4', 'yazim-sureci-gunlugu-v2', 'yazim-sureci-gunlugu-v0']);
+  assert.deepEqual(sw.silinenler, ['yazim-sureci-gunlugu-v7', 'yazim-sureci-gunlugu-v6', 'yazim-sureci-gunlugu-v5', 'yazim-sureci-gunlugu-v4', 'yazim-sureci-gunlugu-v2', 'yazim-sureci-gunlugu-v0']);
 });
 
 test('ağ önceliklidir, çevrimdışı sorgu yok sayılır, dış origin ve POST atlanır', async () => {
